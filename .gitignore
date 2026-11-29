@@ -21,6 +21,7 @@ aart/
 
 # Data
 dataset*/
+eht_real/
 *.zip
 # Python bytecode
 __pycache__/
