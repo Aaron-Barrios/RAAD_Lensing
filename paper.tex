@@ -6,11 +6,19 @@
 \usepackage{xcolor}
 \usepackage{hyperref}
 \hypersetup{
-  colorlinks = true,
-  linkcolor  = blue!70!black,
-  citecolor  = blue!70!black,
-  urlcolor   = magenta!70!black
-}
+	colorlinks = true,
+	linkcolor  = blue!70!black,
+	citecolor  = blue!70!black,
+	urlcolor   = magenta!70!black
+	}
+\usepackage{graphicx}
+
+
+\newcommand{\s}{\text{ }}
+\newcommand{\Q}{\mathcal{Q}}   % Carter constant
+\newcommand{\obs}{{\text{obs}}}
+\renewcommand{\em}{{\text{em}}}   % replaces LaTeX's \em (so \emph{} no longer works)
+
 
 \title{Our title here!}
 \author{Aaron Barrios, Rafael Coca Salazar, Deniz Sarman, Alexandria Terry}
@@ -22,7 +30,7 @@
 %----------------------------------------------------------------------
 
 \begin{abstract}
-      Blah
+	Blah
 \end{abstract}
 
 
@@ -33,6 +41,62 @@
 
 %----------------------------------------------------------------------
 \section{Image Generation}
+The EHT have extensively simulated the regions around Sgr A*/M87* with [ such and such simulations ]. 
+Due to our [ lower computational ability ], we make no attempt at that here. Instead, we opt for an
+analytical model that can capture the key attributes of an image---ring shape, size, [ smth else ], 
+etc.---that depend only/majorly upon key constants like black hole mass $M$ and viewing inclination 
+$\theta_0$. We do this with the model from Gralla, Lupsasca, Maroone, and collaborators [ cite stuff ]. 
+
+\subsection{The GLM Model}
+Our GLM model, named after its creators, operates under the following assumptions:
+\begin{itemize}
+	\item The emitting region is confined to the equatorial plane; $\theta = \frac{\pi}{2}$, 
+	$r \ge r_\text{horizon}$
+	\item Any photon passing through the region only gains brightness, 
+	\item The environment is stationary and axisymmetric
+\end{itemize}
+All of these stretch the truth about the observed SMBHs slightly, except for the first one. [ Evidence
+that we believe it is geometrically thick for both SMBHs ]. The [ blah paper ] authors knew this, but 
+for the sake of keeping the model simple, their only change was to include a fudge factor $f$ (defined
+later). With these caveats in mind, we now go the GLM model itself. Henceforth, we set $G = c = M = 1$. 
+
+\par For a spinning (uncharged) black hole, we may write its metric in Boyer--Lindquist coordinates as
+$$ds^2 = -\left(1 - \frac{2r}{\Sigma}\right)dt^2 - \frac{4ar \sin^2 \theta}{\Sigma}\,dt\,d\phi +
+	\frac{\Sigma}{\Delta}dr^2 + \Sigma d\theta^2 + 
+	\left(r^2 + a^2 + \frac{2a^2 r \sin^2 \theta}{\Sigma}\right)\sin^2 \theta d\phi^2,$$
+where 
+	$$\Sigma = r^2 + a^2 \cos^2\theta,\s\s \Delta = r^2 - 2r + a^2,$$
+the inner/outer horizons are $r_\pm = 1 \pm \sqrt{1 - a^2}$, and $a \in [-1, 1]$ is the spin of the
+black hole. 
+
+\par Hence, our emission profile\footnote{Normally in units of [ blah ], aka [ brightness? ]} is
+	$$I_\em(r; \gamma, \mu, \sigma) = \frac{1}{\sqrt{(r-\mu)^2 + \sigma^2}}
+	\exp\left\{-\frac{1}{2}\left[\gamma + \sinh^{-1}\left(\frac{r-\mu}{\sigma}\right)\right]^2\right\},$$
+with the parameters $\gamma, \mu, \sigma$ setting the asymmetry, location, and width of the profile. 
+
+\begin{figure}[h]
+	\centering
+	\includegraphics[width=0.7\textwidth]{figures/emission_profile.pdf}
+	\caption{Emission profile $I_\em(r)$ for three choices of parameters at spin $a = 0.9$.
+	Solid/dashed vertical lines mark the (outer) event horizon $r_+$/ISCO.}
+	\label{fig:emission_profile}
+\end{figure}
+
+\par Any object moving at a velocity close to the speed of light $v \lesssim c$ will have its observed 
+emission changed according to relativistic doppler beaming. Namely, its percieved frequency $\nu_\obs$
+and brightness $I_\obs$ will be increased by a power of the redshift factor $g$,
+	$$I_\obs = g^p I_\em,\s\s \nu_\obs = g \nu_\em,$$
+where $p = blah$ for [ blah ] and $bleh$ for [ bleh ]. However, a light ray may travel through the 
+disk a number of times $n$---which is why we sum the contributions over $n$, in addition to another 
+factor $f_n$. This is our fudge factor mentioned earlier, and [ is able to handle our infinitely--thin
+region by doing blah ]
+
+In this paper, we take the values given by their best fit to Sgr A*/M87*; namely, $\gamma = -3/2$,
+$\mu=r_-$, $\sigma=1/2$, and $f= 1.5$. 
+
+
+\subsection{Application of GLM}
+Blah
 
 
 %----------------------------------------------------------------------
@@ -49,6 +113,10 @@
 
 %----------------------------------------------------------------------
 \section{Results} %on testing data
+
+
+%----------------------------------------------------------------------
+\section{AI Acknowledgments} 
 
 
 \end{document}

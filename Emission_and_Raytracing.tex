@@ -11,6 +11,7 @@
   citecolor  = blue!70!black,
   urlcolor   = magenta!70!black
 }
+\newcommand{\Q}{\mathcal{Q}}   % Carter constant
 
 \title{Optically Thin Equatorial Emission and Analytic Kerr Ray Tracing:\\
 the Gralla--Lupsasca--Marrone Model}
@@ -22,7 +23,9 @@ the Gralla--Lupsasca--Marrone Model}
 
 \noindent Units: $G = c = M = 1$ throughout. Notation follows
 Gralla, Lupsasca \& Marrone (GLM) \cite{GLM2020} and the Gralla--Lupsasca
-geodesic papers \cite{GL2020lensing,GL2020null} on which it is built.
+geodesic papers \cite{GL2020lensing,GL2020null} on which it is built, except that the photon's
+energy-rescaled angular momentum and Carter constant are written $p_\phi$ and
+$\Q$ (GLM's $\lambda$ and $\eta$).
 
 %----------------------------------------------------------------------
 \section{Model Assumptions}
@@ -86,13 +89,13 @@ ISCO's energy and angular momentum, with vanishing Carter constant
 \cite{Cunningham1975}:
 \begin{gather}
 \gamma_{\rm ms} = E(r_{\rm ISCO}) = \sqrt{1 - \frac{2}{3r_{\rm ISCO}}}, \qquad
-\lambda_{\rm ms} = \frac{L(r_{\rm ISCO})}{E(r_{\rm ISCO})}
+p_{\phi,{\rm ms}} = \frac{L(r_{\rm ISCO})}{E(r_{\rm ISCO})}
 = \frac{r_{\rm ISCO}^2 - 2a\,r_{\rm ISCO}^{1/2} + a^2}{r_{\rm ISCO}^{3/2} - 2r_{\rm ISCO}^{1/2} + a}, \\[1ex]
-H(r) = \frac{2r - a\lambda_{\rm ms}}{\Delta(r)},
+H(r) = \frac{2r - a\,p_{\phi,{\rm ms}}}{\Delta(r)},
 \end{gather}
 \begin{align}
 u^t &= \gamma_{\rm ms}\left[1 + \frac{2}{r}\bigl(1 + H\bigr)\right], \\
-u^\phi &= \frac{\gamma_{\rm ms}}{r^2}\left(\lambda_{\rm ms} + aH\right), \\
+u^\phi &= \frac{\gamma_{\rm ms}}{r^2}\left(p_{\phi,{\rm ms}} + aH\right), \\
 u^r &= -\sqrt{\frac{2}{3r_{\rm ISCO}}}\left(\frac{r_{\rm ISCO}}{r} - 1\right)^{3/2}.
 \end{align}
 
@@ -131,17 +134,17 @@ Profile & $\gamma$ & $\mu$ & $\sigma$ & Character \\
 
 A distant observer at inclination $\theta_o$ uses Bardeen screen coordinates
 $(\alpha,\beta)$ \cite{Bardeen1973}. Each pixel fixes the photon's energy-rescaled
-angular momentum $\lambda$ and Carter constant $\eta$:
+angular momentum $p_\phi$ and Carter constant $\Q$:
 \begin{equation}
-\lambda = -\alpha\sin\theta_o, \qquad
-\eta = \beta^2 + \left(\alpha^2 - a^2\right)\cos^2\theta_o,
+p_\phi = -\alpha\sin\theta_o, \qquad
+\Q = \beta^2 + \left(\alpha^2 - a^2\right)\cos^2\theta_o,
 \end{equation}
 with $\operatorname{sign}(\beta)$ the sign of $p^\theta$ at the observer.
 The radial and polar potentials are
 \begin{equation}
-\mathcal{R}(r) = \left(r^2 + a^2 - a\lambda\right)^2 - \Delta(r)\left[\eta + (\lambda - a)^2\right],
+\mathcal{R}(r) = \left(r^2 + a^2 - a p_\phi\right)^2 - \Delta(r)\left[\Q + (p_\phi - a)^2\right],
 \qquad
-\Theta(\theta) = \eta + a^2\cos^2\theta - \lambda^2\cot^2\theta,
+\Theta(\theta) = \Q + a^2\cos^2\theta - p_\phi^2\cot^2\theta,
 \end{equation}
 and the geodesic equation, written in Mino time \cite{Mino2003}, requires the
 radial and polar Mino times to agree \cite{GL2020lensing}:
@@ -155,10 +158,10 @@ I_r \equiv \int \frac{dr}{\pm\sqrt{\mathcal{R}(r)}}
 
 Writing $u = \cos^2\theta$, the polar potential has roots
 \begin{equation}
-u_\pm = \Delta_\theta \pm \sqrt{\Delta_\theta^2 + \frac{\eta}{a^2}}, \qquad
-\Delta_\theta = \frac12\left(1 - \frac{\eta + \lambda^2}{a^2}\right),
+u_\pm = \Delta_\theta \pm \sqrt{\Delta_\theta^2 + \frac{\Q}{a^2}}, \qquad
+\Delta_\theta = \frac12\left(1 - \frac{\Q + p_\phi^2}{a^2}\right),
 \end{equation}
-with $u_- < 0 \le u_+$ for the ($\eta > 0$) rays that reach the equator.
+with $u_- < 0 \le u_+$ for the ($\Q > 0$) rays that reach the equator.
 The Mino time from the observer to the equatorial plane after $m$ polar
 turning points is \cite{GL2020lensing,GLM2020}
 \begin{equation}
@@ -181,9 +184,9 @@ floor $a \gtrsim 10^{-3}$ or the Schwarzschild limit is used.
 
 Define
 \begin{equation}
-\mathcal{A} = a^2 - \eta - \lambda^2, \qquad
-\mathcal{B} = 2\left[\eta + (\lambda - a)^2\right], \qquad
-\mathcal{C} = -a^2\eta,
+\mathcal{A} = a^2 - \Q - p_\phi^2, \qquad
+\mathcal{B} = 2\left[\Q + (p_\phi - a)^2\right], \qquad
+\mathcal{C} = -a^2\Q,
 \end{equation}
 let $\xi_0$ be the largest real root of the resolvent cubic
 \begin{equation}
@@ -311,8 +314,8 @@ and $n \ge 1$ are the successive lensed (photon-ring) images for every pixel.
 \section{Redshift Factor}
 
 The redshift factor $g = \nu_{\rm obs}/\nu_{\rm em} = 1/(-p_\mu u^\mu)$, with
-the photon normalized to $p_t = -1$, $p_\phi = \lambda$, depends only on the
-source radius $r_s$ and on $\alpha$ (through $\lambda$) \cite{GLM2020}:
+the photon normalized to $p_t = -1$, depends only on the
+source radius $r_s$ and on $\alpha$ (through $p_\phi$) \cite{GLM2020}:
 \begin{equation}
 g(r_s,\alpha) =
 \begin{cases}
@@ -323,8 +326,8 @@ g_{\rm infall}, & r_s < r_{\rm ISCO}.
 
 \paragraph{Circular orbits.}
 \begin{equation}
-g_{\rm orbit} = \frac{1}{u^t\left(1 - \Omega\lambda\right)}
-= \frac{\sqrt{r_s^3 - 3r_s^2 + 2a\,r_s^{3/2}}}{r_s^{3/2} + a - \lambda}.
+g_{\rm orbit} = \frac{1}{u^t\left(1 - \Omega p_\phi\right)}
+= \frac{\sqrt{r_s^3 - 3r_s^2 + 2a\,r_s^{3/2}}}{r_s^{3/2} + a - p_\phi}.
 \end{equation}
 
 \paragraph{Plunging flow.} With the four-velocity of Section~3.2 and the
@@ -338,7 +341,7 @@ multiplies by $\Delta(r_s)$ rather than dividing. That form is dimensionally
 inconsistent ($u^t$ is dimensionless while $\Delta\sqrt{\mathcal{R}}$ scales
 as $r^4$); the expression here follows from $p_r = g_{rr}p^r$.}
 \begin{equation}
-g_{\rm infall} = \frac{1}{\,u^t - \lambda\,u^\phi - u^r\,\dfrac{\pm_r\sqrt{\mathcal{R}(r_s)}}{\Delta(r_s)}\,}.
+g_{\rm infall} = \frac{1}{\,u^t - p_\phi\,u^\phi - u^r\,\dfrac{\pm_r\sqrt{\mathcal{R}(r_s)}}{\Delta(r_s)}\,}.
 \end{equation}
 Here $\pm_r$ is the sign of the photon's radial motion at emission: $+$ for
 rays inside the critical curve, and for rays outside it $+$ if the crossing
@@ -469,9 +472,9 @@ is used to build a training set.
         converge to Bardeen's analytic critical curve \cite{Bardeen1973},
         traced by the bound photon orbits $\tilde r \in [\tilde r_-, \tilde r_+]$:
         \begin{equation}
-        \lambda(\tilde r) = a + \frac{\tilde r}{a}\left[\tilde r - \frac{2\Delta(\tilde r)}{\tilde r - 1}\right],
+        p_\phi(\tilde r) = a + \frac{\tilde r}{a}\left[\tilde r - \frac{2\Delta(\tilde r)}{\tilde r - 1}\right],
         \qquad
-        \eta(\tilde r) = \frac{\tilde r^3}{a^2}\left[\frac{4\Delta(\tilde r)}{(\tilde r - 1)^2} - \tilde r\right],
+        \Q(\tilde r) = \frac{\tilde r^3}{a^2}\left[\frac{4\Delta(\tilde r)}{(\tilde r - 1)^2} - \tilde r\right],
         \end{equation}
         \begin{equation}
         \tilde r_\pm = 2\left[1 + \cos\!\left(\frac23\arccos(\pm a)\right)\right],
@@ -484,7 +487,7 @@ is used to build a training set.
         \emph{Tests:} the sign conventions for $\beta$ and in $G_\theta^m$.
   \item \textbf{Doppler asymmetry.} For $\theta_o > 0$, the side of the image
         where the gas approaches the observer must be brighter.
-        \emph{Tests:} the sign of $\lambda$ and the redshift factor $g$.
+        \emph{Tests:} the sign of $p_\phi$ and the redshift factor $g$.
   \item \textbf{Continuity at the ISCO.} The observed intensity must be
         continuous across the image of $r_{\rm ISCO}$, where $g_{\rm orbit}$
         hands over to $g_{\rm infall}$.

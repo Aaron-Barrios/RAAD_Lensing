@@ -76,13 +76,13 @@ $$
 $$
 
 $$
-\lambda(\tilde r) = a + \frac{\tilde r}{a}\left[\tilde r - \frac{2\Delta(\tilde r)}{\tilde r - 1}\right],
+p_\phi(\tilde r) = a + \frac{\tilde r}{a}\left[\tilde r - \frac{2\Delta(\tilde r)}{\tilde r - 1}\right],
 \qquad
-\eta(\tilde r) = \frac{\tilde r^3}{a^2}\left[\frac{4\Delta(\tilde r)}{(\tilde r - 1)^2} - \tilde r\right],
+\mathcal{Q}(\tilde r) = \frac{\tilde r^3}{a^2}\left[\frac{4\Delta(\tilde r)}{(\tilde r - 1)^2} - \tilde r\right],
 $$
 
-mapped to the screen by $\alpha = -\lambda/\sin\theta_o$ and
-$\beta = \pm\sqrt{\eta + a^2\cos^2\theta_o - \lambda^2\cot^2\theta_o}$, keeping only $\tilde r$ where
+mapped to the screen by $\alpha = -p_\phi/\sin\theta_o$ and
+$\beta = \pm\sqrt{\mathcal{Q} + a^2\cos^2\theta_o - p_\phi^2\cot^2\theta_o}$, keeping only $\tilde r$ where
 $\beta$ is real.
 
 **Band edges.** The $n$-th image exists at a pixel only if the ray reaches its $n$-th equatorial
@@ -109,14 +109,15 @@ the bound orbits. This is why AART allows each band its own resolution.
 
 For every pixel inside band $n$:
 
-**Conserved quantities** (§5):
+**Conserved quantities** (§5): the photon's energy-rescaled angular momentum $p_\phi$ and Carter
+constant $\mathcal{Q}$ (GLM's $\lambda$ and $\eta$):
 
 $$
-\lambda = -\alpha\sin\theta_o, \qquad \eta = (\alpha^2 - a^2)\cos^2\theta_o + \beta^2.
+p_\phi = -\alpha\sin\theta_o, \qquad \mathcal{Q} = (\alpha^2 - a^2)\cos^2\theta_o + \beta^2.
 $$
 
-**Polar motion** (§6). With $\Delta_\theta = \tfrac12\left(1 - (\eta + \lambda^2)/a^2\right)$ and
-$u_\pm = \Delta_\theta \pm \sqrt{\Delta_\theta^2 + \eta/a^2}$, the Mino time from the observer to the
+**Polar motion** (§6). With $\Delta_\theta = \tfrac12\left(1 - (\mathcal{Q} + p_\phi^2)/a^2\right)$ and
+$u_\pm = \Delta_\theta \pm \sqrt{\Delta_\theta^2 + \mathcal{Q}/a^2}$, the Mino time from the observer to the
 equator after $m$ polar turning points is
 
 $$
@@ -127,7 +128,7 @@ $$
 The relation $m = n + H(\beta)$ (Heaviside $H$) converts image order to turning points: rays with
 $\beta > 0$ must turn around in $\theta$ before reaching the equator.
 
-**Radial roots** (§7.1). The quartic $\mathcal R(r) = (r^2 + a^2 - a\lambda)^2 - \Delta(r)[\eta + (\lambda - a)^2]$
+**Radial roots** (§7.1). The quartic $\mathcal R(r) = (r^2 + a^2 - a\,p_\phi)^2 - \Delta(r)[\mathcal{Q} + (p_\phi - a)^2]$
 has roots $r_1 \le r_2 \le r_3 \le r_4$ (when real), computed in closed form from the resolvent
 cubic.
 
@@ -208,17 +209,17 @@ $$
 Keplerian orbits $\Omega = 1/(r^{3/2} + a)$ outside the ISCO, and Cunningham plunging inside it, with
 $u^r = -\sqrt{2/(3r_{\rm ISCO})}\,(r_{\rm ISCO}/r - 1)^{3/2}$.
 
-**Redshift factor** (§9). With the photon normalized to $p_t = -1$, $p_\phi = \lambda$,
+**Redshift factor** (§9). With the photon normalized to $p_t = -1$,
 $p_r = \pm_r\sqrt{\mathcal R(r_s)}/\Delta(r_s)$:
 
 $$
 g = \frac{\nu_{\rm obs}}{\nu_{\rm em}} = \frac{1}{-p_\mu u^\mu}
-= \frac{1}{u^t - \lambda\,u^\phi - \pm_r\,\dfrac{\sqrt{\mathcal R(r_s)}}{\Delta(r_s)}\,u^r}.
+= \frac{1}{u^t - p_\phi\,u^\phi - \pm_r\,\dfrac{\sqrt{\mathcal R(r_s)}}{\Delta(r_s)}\,u^r}.
 $$
 
 This single factor includes Doppler boosting, transverse Doppler and gravitational redshift.
 Outside the ISCO ($u^r = 0$) it reduces to
-$g = \sqrt{r^3 - 3r^2 + 2ar^{3/2}}\,/\,(r^{3/2} + a - \lambda)$.
+$g = \sqrt{r^3 - 3r^2 + 2ar^{3/2}}\,/\,(r^{3/2} + a - p_\phi)$.
 
 ---
 
