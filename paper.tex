@@ -38,6 +38,57 @@
 %----------------------------------------------------------------------
 \section{Introduction}
 
+The Event Horizon Telescope (EHT) has produced horizon-scale images of the
+supermassive black holes M87* and Sgr A* \cite{EHT_M87_I, EHT_SgrA_I}. Near a
+black hole, strong gravitational lensing and relativistic motion of the
+surrounding gas shape the image: light that loops around the hole piles up
+into a bright ring, and Doppler beaming makes the side of the disk moving
+toward the observer brighter. These features depend on the black hole spin $a$
+and the observer inclination $i$, so a sharp image of the emitting region
+could, in principle, constrain both \cite{GLM2020}.
+
+In practice, the data are far from a sharp image. At 230~GHz the EHT's longest
+baselines give a nominal resolution of about 25~$\mu$as, roughly 5--7
+gravitational radii for M87* and Sgr A* \cite{EHT_M87_II}, so the thin
+lensed subrings predicted by theory are not resolved. The array also samples
+only a sparse set of points in the Fourier plane, and the measurements are
+corrupted by thermal noise and station gain errors \cite{EHT_M87_IV,
+Thompson2017}. Recovering an image from such data is an ill-posed inverse
+problem: infinitely many images are consistent with the measurements, and any
+reconstruction must rely on prior assumptions. The standard approaches, CLEAN
+\cite{Hogbom1974} and regularized maximum likelihood (RML) methods
+\cite{Chael2016, Chael2018}, encode those assumptions through iterative
+deconvolution and hand-chosen regularizers. A neural network offers a
+different route, since it can learn an image prior directly from examples.
+
+In this work we investigate whether a convolutional network can restore
+blurred, noisy images of a lensed black hole accretion disk while
+simultaneously estimating $a$ and $i$. Because no labeled ground truth
+exists for real observations, we train on synthetic images. We generate them
+with the semi-analytical model of Gralla, Lupsasca, and Marrone
+\cite{GLM2020}, which ray-traces an optically thin, equatorial emitting flow
+in the Kerr spacetime using analytic geodesics \cite{GL2020a, GL2020b}.
+We degrade the images with a Gaussian point spread function (PSF) of varying
+width and additive noise, and train a dual-headed U-Net whose decoder
+reconstructs the sharp image and whose regression head, attached to the
+bottleneck, predicts $a$ and $i$. We evaluate restoration with PSNR and SSIM,
+parameter inference with $R^2$ and mean absolute error, and compare against a
+classical deconvolution baseline across a range of noise levels.
+
+Our setup has important limitations. The training data are synthetic and
+generated from a single emission model with fixed emission parameters, so the
+network is never tested on a model it has not seen. The Gaussian-PSF-plus-noise
+degradation is also a simplified surrogate for the EHT measurement: it
+captures loss of resolution and noise, but not the loss of Fourier information
+from sparse sampling, the correlated noise that arises in the image from
+visibility-domain noise, or station gain errors. Our results should therefore
+be read as a controlled test of learned restoration and parameter
+estimation, not as a forecast of performance on real EHT data.
+
+The rest of this paper is organized as follows. Section~2 describes the image
+generation model. Section~3 describes the degradation pipeline. Sections~4
+and~5 present the network architecture and its evaluation, and Section~6
+reports results.
 
 %----------------------------------------------------------------------
 \section{Image Generation}
