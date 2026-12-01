@@ -26,9 +26,9 @@ models/handout/
     └── model.npz
 ```
 
-- `dataset.zip` contains paired simulated clean, Gaussian-degraded, and EHT-style images and labels. Its SHA-256 is `20f1329733d7b29559eee13dcaf3f2c1293327a47bb38faa3bf37cc0fd6e93d1`. `restoration_config.json` records the saved intensity scale, seed list, and data hashes.
+- `dataset.zip` contains paired simulated clean, Gaussian-degraded, and EHT-style images and labels. Its SHA-256 is `20f1329733d7b29559eee13dcaf3f2c1293327a47bb38faa3bf37cc0fd6e93d1`. `restoration_config.json` records the saved intensity scale, seed list, and data hashes. [Download the dataset ZIP](https://github.com/Aaron-Barrios/RAAD_Lensing/raw/a047cee04f37deda671c6d5128c3220556f5f804/data/dataset.zip).
 - `hybrid_forward.npz` contains the fitted PCA, quartic trend, Gaussian residual model, and training label bounds. The project exported this state by running `regression.handout_hybrid.fit` once on the 437 archived EHT-style training images in manifest order. The exact hybrid uses training-derived kernel sites as part of its fitted state.
-- `data/m87_101.npz` and `data/sgra_097_avg.npz` are optional observation files. Obtain them privately if you plan to replay the observed-source examples.
+- The optional real EHT inputs are checked in separately from the simulation ZIP. M87* uses the fiducial reconstruction and Sgr A* uses an average of 48 reconstructions. [M87* input](data/m87_101.npz) · [Sgr A* input](data/sgra_097_avg.npz)
 
 ## 2. Run the held-out benchmark
 
@@ -77,6 +77,12 @@ print("Hybrid [spin, inclination_deg]", hybrid[0])
 ```
 
 For this M87* example the hybrid gives approximately `[0.822, 16.57]` on the input and `[0.747, 21.89]` after recovery. The observed sources have unknown ground-truth parameters and clean references, so report their outputs as predictions. Add MAE only when independently known parameter labels exist and PSNR/SSIM only when paired clean images exist. For runtime measurements, warm up each model, hold batch size and CPU thread settings fixed, and record hardware. State whether the timed region includes checkpoint loading and the hybrid's per-call direct-state read and search initialization.
+
+## Saved outputs
+
+- The CPU replay on the 94 simulated holdout images saves aggregate scores and per-image arrays. [scores.json](results/handout/scores.json) · [predictions.npz](results/handout/predictions.npz)
+- The archived M87* and Sgr A* predictions give the mean of the three CNN seeds and the hybrid estimate on both the observed image and the U-Net recovery. Each pair is ordered `[spin, inclination_deg]`. The true labels and clean reference images are unknown, so these outputs are reported as estimates. [Observed predictions](results/handout/observed_predictions.json)
+- The extrapolation study used archived **synthetic EHT-style reconstructions** and fitted its estimators separately on the central and shifted training rectangles. Each CSV records predictions, true targets, and region labels by simulation ID, method, and seed. Each table has 6,664 prediction rows. [Central predictions](results/eht-extrapolation/central/predictions.csv) · [Shifted predictions](results/eht-extrapolation/shifted/predictions.csv) · [Extrapolation runner](regression/eht_extrapolation.py)
 
 ## Checkpoint and code reference
 
