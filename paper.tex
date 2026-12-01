@@ -39,63 +39,78 @@
 \section{Introduction}
 
 The Event Horizon Telescope (EHT) has produced horizon-scale images of the
-supermassive black holes M87* and Sgr A* \cite{EHT_M87_I, EHT_SgrA_I}. Near a
+supermassive black holes M87* and Sgr~A* \cite{EHT_M87_I, EHT_SgrA_I}. Near a
 black hole, strong gravitational lensing and relativistic motion of the
 surrounding gas shape the image: light that loops around the hole piles up
-into a bright ring, and Doppler beaming makes the side of the disk moving
+into a bright ring, and Doppler beaming makes the side of the flow moving
 toward the observer brighter. These features depend on the black hole spin $a$
 and the observer inclination $i$, so a sharp image of the emitting region
 could, in principle, constrain both \cite{GLM2020}.
 
 In practice, the data are far from a sharp image. At 230~GHz the EHT's longest
 baselines give a nominal resolution of about 25~$\mu$as, roughly 5--7
-gravitational radii for M87* and Sgr A* \cite{EHT_M87_II}, so the thin
+gravitational radii for M87* and Sgr~A* \cite{EHT_M87_II}, so the thin
 lensed subrings predicted by theory are not resolved. The array also samples
 only a sparse set of points in the Fourier plane, and the measurements are
 corrupted by thermal noise and station gain errors \cite{EHT_M87_IV,
 Thompson2017}. Recovering an image from such data is an ill-posed inverse
-problem: infinitely many images are consistent with the measurements, and any
-reconstruction must rely on prior assumptions. The standard approaches, CLEAN
-\cite{Hogbom1974} and regularized maximum likelihood (RML) methods
-\cite{Chael2016, Chael2018}, encode those assumptions through hand-chosen
-regularizers. Learned priors are an alternative, and have been explored for
-black hole imaging and parameter inference \cite{vanderGucht2020,
-SunBouman2021, Medeiros2023}.
+problem, and any reconstruction must rely on prior assumptions. The standard
+approaches, CLEAN \cite{Hogbom1974} and regularized maximum likelihood (RML)
+methods \cite{Chael2016, Chael2018}, encode those assumptions through
+hand-chosen regularizers. Learned priors are an alternative and have been
+explored for black hole imaging and parameter inference
+\cite{vanderGucht2020, SunBouman2021, Medeiros2023}.
 
-In this work we ask how much of the spin and inclination information
-survives EHT-style imaging, and whether neural networks help recover it. We
-generate 625 synthetic images of an optically thin, equatorial accretion flow
-around a Kerr black hole, using the model of Gralla, Lupsasca, and Marrone
-\cite{GLM2020} as implemented in AART \cite{AART2023}, scaled to Sgr A* and
-sampled over a grid of spins and inclinations. Each image is degraded in two
-ways: convolution with a 20~$\mu$as Gaussian beam plus noise, as a simple
-idealization, and a simulated 2017 EHT observation followed by RML
-reconstruction with \texttt{ehtim} \cite{Chael2016, Chael2018}. On the
-EHT-style images we train and compare a U-Net \cite{Ronneberger2015} that
-restores the clean image, a convolutional network that regresses $a$ and $i$,
-and a hybrid estimator that blends a direct regression with the inversion of a
-fitted forward model. We score restoration with PSNR and SSIM and parameter
-estimation with mean absolute error, and ask in particular whether restoring
-an image before estimating its parameters helps.
+We ask how well spin and inclination can be recovered from EHT-style images,
+and whether learned image restoration helps. We generate 625 synthetic images
+of an optically thin, equatorial accretion flow around a Kerr black hole using
+the model of Gralla, Lupsasca, and Marrone \cite{GLM2020} as implemented in
+AART \cite{AART2023}, scaled to Sgr~A* and sampled on a $25\times25$ grid of
+spins ($a\approx0.22$--$0.997$) and inclinations ($i\approx8^\circ$--$89^\circ$).
+Each image is degraded in two ways: convolution with a 20~$\mu$as Gaussian beam
+plus noise, as a simple idealization, and a simulated 2017 EHT observation
+followed by RML reconstruction with \texttt{ehtim} \cite{Chael2016, Chael2018},
+which is our main test case.
 
-We find that restoration greatly improves image fidelity but makes parameter
-estimation worse when the estimators were trained on unrestored images,
-which indicates that fidelity to the clean image and preservation of
-parameter information are different goals.
+On the EHT-style images we compare two estimators of $(a,i)$: a convolutional
+neural network (CNN) with separate spin and inclination heads, and a hybrid
+that blends a direct regression on pooled image features with the inversion of
+a fitted forward model. We also train a U-Net \cite{Ronneberger2015} to recover
+the clean image. We score restoration with PSNR and SSIM and parameter
+estimation with mean absolute error (MAE) on 94 held-out test images, and we
+apply the models to archived EHT reconstructions of M87* and Sgr~A*.
+
+Our main findings are as follows. First, inside the training grid both
+estimators recover the parameters very accurately: on the test set the CNN
+reaches an MAE of 0.0018 in spin and $0.17^\circ$ in inclination, and the
+hybrid 0.0043 and $0.17^\circ$. Second, the U-Net raises the mean PSNR from 32.6
+to 46.9~dB and the SSIM from 0.923 to 0.989, but an estimator trained on
+EHT-style images does worse on the recovered images (for the CNN, 0.045 in spin
+and $6.0^\circ$ in inclination). A CNN trained on recovered images instead
+reaches 0.0027 and $0.26^\circ$, so restoration shifts the input distribution
+and does not discard the parameter information. Third, far outside the
+training range, direct regressors fail, with inclination errors of
+$11^\circ$--$22^\circ$, while methods that search a fitted forward model stay
+within about $1^\circ$--$5^\circ$; spin remains hard for every method. Finally,
+predictions for the observed sources change substantially with the choice of
+model and input, so we treat them as exploratory.
+% TODO: confirm that the extrapolation figures use EHT-style inputs and that
+% the forward-search variants correspond to the final hybrid.
 
 Our setup has important limitations. The training data come from a single
-emission model with fixed emission parameters, and training and test images
-are drawn from the same parameter grid, so our errors measure interpolation
-within one model family and not generalization. The simulated observations
-include thermal noise but assume perfect calibration, and they omit station
-gain errors, interstellar scattering, and source variability. Our results are a
-controlled test of learned restoration and parameter estimation, not a
-forecast of performance on real EHT data.
+emission model with fixed emission parameters, and we do not test on images
+from a different model. The simulated observations include thermal noise but
+assume perfect calibration, and they omit interstellar scattering and source
+variability. Test images lie between training images on the same grid, so
+errors inside the grid measure interpolation, and we test extrapolation
+separately. The observed sources have no ground truth. Our results are a
+controlled test of learned restoration and parameter estimation, not a forecast
+of performance on real EHT data.
 
 The rest of this paper is organized as follows. Section~2 describes the image
 generation model, Section~3 the degradation pipeline, Section~4 the
-restoration and regression models, Section~5 their evaluation, and Section~6
-the results.
+restoration and regression models, Section~5 their training and evaluation,
+and Section~6 the results.
 
 %----------------------------------------------------------------------
 \section{Image Generation}
