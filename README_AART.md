@@ -39,7 +39,7 @@ For each pixel $(\alpha,\beta)$ on the observer's screen and each image order $n
 2. **Ray tracing.** Trace the light ray backward to its $n$-th crossing of the equatorial plane,
    at radius $r_s^{(n)}(\alpha,\beta)$.
 3. **Redshift.** Compute the redshift factor $g$ between the gas at $r_s^{(n)}$ and the observer.
-4. **Intensity.** Assign the brightness $g^p\,J(r_s^{(n)})$.
+4. **Intensity.** Assign the brightness $g^p J(r_s^{(n)})$.
 5. **Combine.** Sum the image orders, weighting $n \ge 1$ by the fudge factor $f$.
 6. **Physical units.** Convert from $M$ to microarcseconds.
 
@@ -121,44 +121,44 @@ $u_\pm = \Delta_\theta \pm \sqrt{\Delta_\theta^2 + \mathcal{Q}/a^2}$, the Mino t
 equator after $m$ polar turning points is
 
 $$
-G_\theta^{m} = \frac{1}{a\sqrt{-u_-}}\left[2m\,K\left(\tfrac{u_+}{u_-}\right) - \operatorname{sign}(\beta)\,F\left(\arcsin\tfrac{\cos\theta_o}{\sqrt{u_+}}\,\middle|\,\tfrac{u_+}{u_-}\right)\right],
+G_\theta^{m} = \frac{1}{a\sqrt{-u_-}}\left[2m\,K\left(\tfrac{u_+}{u_-}\right) - \mathrm{sign}(\beta)\,F\left(\arcsin\tfrac{\cos\theta_o}{\sqrt{u_+}}\,\middle|\,\tfrac{u_+}{u_-}\right)\right],
 \qquad m = n + H(\beta).
 $$
 
 The relation $m = n + H(\beta)$ (Heaviside $H$) converts image order to turning points: rays with
 $\beta > 0$ must turn around in $\theta$ before reaching the equator.
 
-**Radial roots** (§7.1). The quartic $\mathcal R(r) = (r^2 + a^2 - a\,p_\phi)^2 - \Delta(r)[\mathcal{Q} + (p_\phi - a)^2]$
+**Radial roots** (§7.1). The quartic $\mathcal R(r) = (r^2 + a^2 - a p_\phi)^2 - \Delta(r)[\mathcal{Q} + (p_\phi - a)^2]$
 has roots $r_1 \le r_2 \le r_3 \le r_4$ (when real), computed in closed form from the resolvent
 cubic.
 
 **Source radius** (§7.2). Setting the radial Mino time equal to $G_\theta^m$ and inverting:
 
-- *$r_4$ real* (rays outside the critical curve, and some inside):
+- If $r_4$ is real (rays outside the critical curve, and some inside):
 
 $$
-r_s = \frac{r_4 r_{31} - r_3 r_{41}\,\operatorname{sn}^2(X_2\,|\,k)}{r_{31} - r_{41}\,\operatorname{sn}^2(X_2\,|\,k)},
+r_s = \frac{r_4 r_{31} - r_3 r_{41}\,\mathrm{sn}^2(X_2\,|\,k)}{r_{31} - r_{41}\,\mathrm{sn}^2(X_2\,|\,k)},
 \quad
 X_2 = \tfrac12\sqrt{r_{31}r_{42}}\,G_\theta^m - F\left(\arcsin\sqrt{\tfrac{(D_{\rm obs} - r_4)\,r_{31}}{(D_{\rm obs} - r_3)\,r_{41}}}\,\middle|\,k\right),
 \quad k = \frac{r_{32}r_{41}}{r_{31}r_{42}}.
 $$
 
-- *$r_3 = \bar r_4$ complex* (rays inside the critical curve that fall into the hole):
+- If $r_3 = \bar r_4$ is complex (rays inside the critical curve that fall into the hole):
 
 $$
-r_s = \frac{(Br_2 - Ar_1) + (Br_2 + Ar_1)\operatorname{cn}(X_3\,|\,k_3)}{(B - A) + (B + A)\operatorname{cn}(X_3\,|\,k_3)},
+r_s = \frac{(Br_2 - Ar_1) + (Br_2 + Ar_1)\mathrm{cn}(X_3\,|\,k_3)}{(B - A) + (B + A)\mathrm{cn}(X_3\,|\,k_3)},
 \quad
 A = \sqrt{r_{32}r_{42}},\; B = \sqrt{r_{31}r_{41}},\; k_3 = \frac{(A+B)^2 - r_{21}^2}{4AB},
 $$
 
-with $X_3 = \sqrt{AB}\,G_\theta^m - F(\cdot\,|\,k_3)$ evaluated at the observer.
+with $X_3 = \sqrt{AB} G_\theta^m - F(\cdot | k_3)$ evaluated at the observer.
 
 AART evaluates the starting term at the finite observer distance $D_{\rm obs}$; as
 $D_{\rm obs} \to \infty$ these reduce exactly to the formulas in §7. Pixels with
 $r_s \le r_+ = 1 + \sqrt{1 - a^2}$ are discarded.
 
 **Radial direction of the photon at emission** (§9). For $r_4$ real, half the total Mino time is
-$\tfrac12 I_r^{\rm total} = \frac{2}{\sqrt{r_{31}r_{42}}}F\left(\arcsin\sqrt{r_{31}/r_{41}}\,\middle|\,k\right)$:
+$\tfrac12 I_r^{\rm total} = \frac{2}{\sqrt{r_{31}r_{42}}}F\left(\arcsin\sqrt{r_{31}/r_{41}} \middle| k\right)$:
 
 $$
 \pm_r = \begin{cases} +1, & G_\theta^m \le \tfrac12 I_r^{\rm total} \quad\text{(photon outgoing at emission)}, \\ -1, & \text{otherwise (ingoing, before its radial turning point)}, \end{cases}
@@ -207,7 +207,7 @@ $$
 
 **GLM limit.** With $\xi = \beta_r = \beta_\phi = 1$ (our setting) this is exactly GLM: circular
 Keplerian orbits $\Omega = 1/(r^{3/2} + a)$ outside the ISCO, and Cunningham plunging inside it, with
-$u^r = -\sqrt{2/(3r_{\rm ISCO})}\,(r_{\rm ISCO}/r - 1)^{3/2}$.
+$u^r = -\sqrt{2/(3r_{\rm ISCO})} (r_{\rm ISCO}/r - 1)^{3/2}$.
 
 **Redshift factor** (§9). With the photon normalized to $p_t = -1$,
 $p_r = \pm_r\sqrt{\mathcal R(r_s)}/\Delta(r_s)$:
@@ -219,7 +219,7 @@ $$
 
 This single factor includes Doppler boosting, transverse Doppler and gravitational redshift.
 Outside the ISCO ($u^r = 0$) it reduces to
-$g = \sqrt{r^3 - 3r^2 + 2ar^{3/2}}\,/\,(r^{3/2} + a - p_\phi)$.
+$g = \sqrt{r^3 - 3r^2 + 2ar^{3/2}} / (r^{3/2} + a - p_\phi)$.
 
 ---
 
@@ -228,7 +228,7 @@ $g = \sqrt{r^3 - 3r^2 + 2ar^{3/2}}\,/\,(r^{3/2} + a - p_\phi)$.
 **Emission profile** (§4), Johnson's $S_U$ form:
 
 $$
-J(r) = \frac{\exp\left\{-\tfrac12\left[\gamma + \operatorname{arcsinh}\left(\frac{r - \mu}{\sigma}\right)\right]^2\right\}}{\sqrt{(r - \mu)^2 + \sigma^2}}.
+J(r) = \frac{\exp\left\lbrace-\tfrac12\left[\gamma + \mathrm{arcsinh}\left(\frac{r - \mu}{\sigma}\right)\right]^2\right\rbrace}{\sqrt{(r - \mu)^2 + \sigma^2}}.
 $$
 
 **Band intensity.** Because the source is optically thin, each crossing contributes
@@ -247,7 +247,7 @@ $$
 
 For an emission spectrum $I_\nu^{\rm em} \propto \nu^{-\alpha_\nu}$ this is
 $I_\nu^{\rm obs} = g^{3+\alpha_\nu} I_\nu^{\rm em}(\nu)$, so $p = 3 + \alpha_\nu$. Integrating over
-frequency instead ($d\nu_{\rm obs} = g\,d\nu_{\rm em}$) gives the bolometric result $p = 4$, which
+frequency instead ($d\nu_{\rm obs} = g d\nu_{\rm em}$) gives the bolometric result $p = 4$, which
 is what GLM used.
 
 **We use $p = 3$.** Our images represent EHT observations at a single frequency (230 GHz), where the
@@ -292,11 +292,11 @@ $$
 \theta_g = \frac{GM}{c^2 D},
 $$
 
-so a pixel of size $\Delta x$ (in $M$) is $\Delta x\,\theta_g$ in radians, and the field of view
-is $2L\,\theta_g$. AART sets $M = 6.2\times10^9\,\psi\,M_\odot$ and $D$ = `dBH` (M87\* by default),
+so a pixel of size $\Delta x$ (in $M$) is $\Delta x \theta_g$ in radians, and the field of view
+is $2L \theta_g$. AART sets $M = 6.2\times10^9 \psi M_\odot$ and $D$ = `dBH` (M87\* by default),
 and prints the field of view in µas. For reference:
 
-| Source | $\theta_g$ | $L = 15\,M$ field of view | $\Delta x = 0.1\,M$ pixel |
+| Source | $\theta_g$ | $L = 15 M$ field of view | $\Delta x = 0.1 M$ pixel |
 |---|---|---|---|
 | M87\* | ≈ 3.8 μas | ≈ 114 μas | ≈ 0.38 μas |
 | Sgr A\* | ≈ 4.8 μas | ≈ 144 μas | ≈ 0.48 μas |
@@ -317,8 +317,8 @@ $p = 3$, $L = 15$, $\Delta x = 0.1$ (300 × 300 pixels per band). Run in the pro
 | `radialintensity.py` | 1 s |
 
 Flux fractions of the combined image: $n = 0$: 87.0%, $n = 1$: 12.2%, $n = 2$: 0.8%. The photon
-ring lies at radius $\approx 5\,M$, and the approaching (left) side is brighter, as expected. At
-$\Delta x = 0.1\,M$ the $n = 2$ ring is under-resolved; that is acceptable for EHT-resolution
+ring lies at radius $\approx 5 M$, and the approaching (left) side is brighter, as expected. At
+$\Delta x = 0.1 M$ the $n = 2$ ring is under-resolved; that is acceptable for EHT-resolution
 training data but not for photon-ring science.
 
 ---

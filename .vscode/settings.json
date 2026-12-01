@@ -9,9 +9,18 @@
                 "-file-line-error",
                 "%DOC%"
             ]
+        },
+        {
+            "name": "bibtex",
+            "command": "sh",
+            "args": ["-c", "bibtex \"$0\" || true", "%DOCFILE%"]
         }
     ],
     "latex-workshop.latex.recipes": [
+        {
+            "name": "pdflatex + bibtex",
+            "tools": ["pdflatex", "bibtex", "pdflatex", "pdflatex"]
+        },
         {
             "name": "pdflatex x2",
             "tools": ["pdflatex", "pdflatex"]

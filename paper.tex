@@ -18,6 +18,7 @@
 \newcommand{\Q}{\mathcal{Q}}   % Carter constant
 \newcommand{\obs}{{\text{obs}}}
 \newcommand{\emit}{{\text{em}}}   % "emitted" subscript, changed to "emit" so bib would function correctly
+\newcommand{\fov}{{\text{fov}}}
 
 \title{Seeing Through the Blur: Machine Learning of Lensed Accretion Disk Images and Blackhole Spin Estimation}
 \author{Aaron Barrios, Rafael Coca Salazar, Deniz Sarman, Alexandria Terry}
@@ -162,6 +163,22 @@ where $p = blah$ for [ blah ] and $bleh$ for [ bleh ]. However, a light ray may 
 disk a number of times $n$---which is why we sum the contributions over $n$, in addition to another 
 factor $f_n$. This is our fudge factor mentioned earlier, and [ is able to handle our infinitely--thin
 region by doing blah ]
+
+\subsection{Ray tracing}
+\par Of course, all of this would be moot without some sort of way to calculate where the light was 
+crossing (our $r_n$). That is why we use [ acronym here ] AART: a ray tracing code developed by 
+the same aforementioned authors. We first start with our `camera' placed at an inclination angle 
+$\theta_0$ (relative to the spin axis), with a field of view $\fov$, and [ \# of pixels per blah ].
+Then for each pixel, we have a light ray traced with the 
+
+calculates how the photons should evolve in Kerr spacetime. The procedure is outlined below.
+
+\begin{itemize}
+	\item Start with 
+	\item 
+\end{itemize}
+
+
 
 In this paper, we take the values given by their best fit to Sgr A*/M87*; namely, $\gamma = -3/2$,
 $\mu=r_-$, $\sigma=1/2$, and $f= 1.5$. 
