@@ -1,0 +1,52 @@
+{
+  "split": "random",
+  "seeds": [
+    0,
+    1,
+    2
+  ],
+  "archive_sha256": "20f1329733d7b29559eee13dcaf3f2c1293327a47bb38faa3bf37cc0fd6e93d1",
+  "dataset_sha256": "4ca8f99e657d8695b2c85beef2846fa1d9c69195b490e377bd67fc1ecdac841c",
+  "scale": 0.017853472381830215,
+  "test_specs": [
+    [
+      "eht",
+      0
+    ],
+    [
+      "restored",
+      0
+    ]
+  ],
+  "validation_specs": [
+    [
+      "eht",
+      0
+    ],
+    [
+      "restored",
+      0
+    ]
+  ],
+  "cnn_architecture": "cnn",
+  "cnn_settings": {
+    "epochs": 450,
+    "patience": 145,
+    "learning_rate": 0.001,
+    "weight_decay": 0.0001,
+    "schedule": "constant"
+  },
+  "ae_seed": 0,
+  "ae_epochs": 150,
+  "ae_patience": 30,
+  "device": "cuda",
+  "torch": "2.9.1+cu128",
+  "batch_size": 32,
+  "source_sha256": {
+    "eht_restoration.py": "ee81e97408080da6b49b0e6bd37103af84c32ebdb0245cd47dd1651aeb444966",
+    "autoencoder.py": "d144cac86ab20105072207e1f2e6373d41a36befeebca1fa66e928e50ac1e713",
+    "model.py": "40d1bc8727afae5ba32ca8322abccfc8596ad2d4a66410eec3625ac5f3e3e38c",
+    "data.py": "08ab1b944c9855fb565377b4fab5ef02598f1b3f329d8926b4fa82800f52ca01",
+    "alignment.py": "b1193f8f94bbe0f382539eea2c28aced115d3d2439344eefb260aaa85f7dcedd"
+  }
+}

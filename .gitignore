@@ -19,9 +19,16 @@ aart/
 # Python virtual environment
 .venv/
 
-# Data
+# Local datasets, observations, and run outputs
+/data/
 dataset*/
 eht_real/
 *.zip
+*.npz
+
+# Published hybrid checkpoints contain fitted state
+!/models/handout/hybrid_forward.npz
+!/models/handout/hybrid_control/model.npz
+
 # Python bytecode
 __pycache__/
