@@ -22,9 +22,11 @@ Class project for Phys 5080 by Aaron Barrios, Rafael Coca Salazar, Deniz Sarman,
 | `eht_arrays/EHT2017.txt` | EHT 2017 station table used for the simulated observations |
 | `test_proto/` | 12 GRMHD prototype images of Sgr A\* (see its README) |
 | `Deniz/simple/` | Gaussian blur and noise scripts, training manifest, and PyTorch data loaders |
-| `data/dataset.zip` | The training dataset (see below) |
+| `Blurring/` | Write-up of the image-blurring section (`main.tex`, `Blurring.pdf`) |
+| `data/` | The training dataset and the two real EHT images (see below) |
 | `regression/`, `models/handout/` | Network training and benchmark code, and the trained models |
 | `README_models.md` | How to run the trained models and the benchmark |
+| `results/` | Saved benchmark scores, predictions, and extrapolation-study outputs |
 | `report/`, `figures/handout/` | Experiment figures for the paper and presentation |
 
 ## Data
@@ -33,9 +35,10 @@ Class project for Phys 5080 by Aaron Barrios, Rafael Coca Salazar, Deniz Sarman,
   each as a clean image, a Gaussian-blurred + noisy image, and an EHT-style reconstruction, all
   64×64. See `dataset/README.md` inside the zip. The model benchmark in `README_models.md` reads it
   from this path.
-- **`eht_real.zip`** (shared separately, not in the repo): the real EHT 2017 images of Sgr A\*
-  (April 7) and M87\* (April 11), reconstructed with the EHT's released pipelines and converted to
-  the same format. See `eht_real/README.md` inside the zip.
+- **`data/sgra_097_avg.npz`** and **`data/m87_101.npz`**: the real EHT 2017 images of Sgr A\*
+  (April 7, average of 48 reconstructions) and M87\* (April 11, fiducial reconstruction),
+  reconstructed with the EHT's released pipelines and converted to the same 64×64 format as the
+  training set. Spin and inclination are unknown for these.
 
 ## Setup
 
