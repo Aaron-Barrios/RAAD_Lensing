@@ -1,0 +1,69 @@
+# RAAD_Lensing
+
+Restoring blurred, EHT-like images of a black hole and estimating its spin $a$ and inclination $i$
+with a dual-headed U-Net. The network is trained on synthetic images of a lensed, optically thin
+accretion disk (the Gralla–Lupsasca–Marrone model, ray-traced with AART), degraded either by a
+Gaussian blur plus noise or by a simulated Event Horizon Telescope observation and reconstruction.
+
+Class project for Phys 5080 by Aaron Barrios, Rafael Coca Salazar, Deniz Sarman, and Alexandria Terry.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `paper.tex`, `paper.pdf`, `references.bib` | The project paper and its bibliography |
+| `black-hole-ml.pdf` | Presentation |
+| `Project Proposal.pdf` | Original proposal |
+| `Emission_and_Raytracing.tex/.pdf` | The GLM emission model and Kerr ray tracing, in full mathematical detail |
+| `EHT_Sampling.tex/.pdf` | How the EHT samples an image in Fourier space and how its data are corrupted |
+| `README_AART.md` | End-to-end math of how AART produces an image |
+| `generating_images.ipynb` | Generates the dataset: AART images, Gaussian blur + noise, and EHT-style reconstructions |
+| `plot_emission_profile.ipynb`, `figures/` | Figures for the paper |
+| `eht_arrays/EHT2017.txt` | EHT 2017 station table used for the simulated observations |
+| `test_proto/` | 12 GRMHD prototype images of Sgr A\* (see its README) |
+| `Deniz/simple/` | Gaussian blur and noise scripts, training manifest, and PyTorch data loaders |
+| `data/dataset.zip` | The training dataset (see below) |
+| `regression/`, `models/handout/` | Network training and benchmark code, and the trained models |
+| `README_models.md` | How to run the trained models and the benchmark |
+| `report/`, `figures/handout/` | Experiment figures for the paper and presentation |
+
+## Data
+
+- **`data/dataset.zip`** (in the repo, 32 MB): 625 synthetic images (25 spins × 25 inclinations),
+  each as a clean image, a Gaussian-blurred + noisy image, and an EHT-style reconstruction, all
+  64×64. See `dataset/README.md` inside the zip. The model benchmark in `README_models.md` reads it
+  from this path.
+- **`eht_real.zip`** (shared separately, not in the repo): the real EHT 2017 images of Sgr A\*
+  (April 7) and M87\* (April 11), reconstructed with the EHT's released pipelines and converted to
+  the same format. See `eht_real/README.md` inside the zip.
+
+## Setup
+
+```bash
+git clone https://github.com/Aaron-Barrios/RAAD_Lensing.git
+cd RAAD_Lensing
+git clone https://github.com/Aaron-Barrios/aart.git aart      # AART ray tracer (ignored by git)
+python3 -m venv .venv && source .venv/bin/activate
+pip install numpy scipy matplotlib h5py mpmath scikit-image imageio pandas astropy \
+            ehtim threadpoolctl ipykernel
+```
+
+Open `generating_images.ipynb` with the `.venv` kernel. Generating the 625 clean images takes about
+20–30 minutes on 24 cores (switched off by default with `RUN_GENERATION = False`); the Gaussian and
+EHT stages take about 1 and 10 minutes. The notebook's multiprocessing relies on Linux (`fork`).
+
+## References
+
+- Gralla, Lupsasca & Marrone 2020, *The shape of the black hole photon ring*, PRD 102, 124004 (GLM model)
+- Cárdenas-Avendaño, Lupsasca & Zhu 2023, *Adaptive analytical ray tracing of black hole photon rings*, PRD 107, 043030 (AART)
+- Chael et al., eht-imaging (`ehtim`), https://github.com/achael/eht-imaging
+- Event Horizon Telescope Collaboration 2019, 2022: M87\* and Sgr A\* results and data releases,
+  https://eventhorizontelescope.org/for-astronomers/data
+
+---
+
+## AI Acknowledgments
+
+Parts of this repository were prepared with the assistance of Claude (Anthropic), used through Claude
+Code. The authors directed the project; Claude helped write documents, code, and data-processing
+pipelines, as noted in the individual files. The authors are responsible for the final content.

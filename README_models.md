@@ -11,7 +11,7 @@ python -m venv .venv
 .venv/Scripts/python.exe -m pip install numpy scipy matplotlib torch==2.9.1
 ```
 
-The trained checkpoints and inference settings ship with the repo in `models/handout/`. For the held-out benchmark, obtain `dataset.zip` privately from the project maintainer and save it as `data/dataset.zip`. Keep the ZIP intact. If you keep it elsewhere, pass `--data-dir /path/to/dataset-directory` to the benchmark. For inference on your own images, use the checked-in checkpoints and skip the dataset download.
+The trained checkpoints and inference settings ship with the repo in `models/handout/`. The held-out benchmark reads `data/dataset.zip`, which also ships with the repo, so it runs straight after cloning. Keep the ZIP intact. If you keep it elsewhere, pass `--data-dir /path/to/dataset-directory` to the benchmark. For inference on your own images, only the checked-in checkpoints are needed.
 
 ```text
 models/handout/
