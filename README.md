@@ -1,9 +1,9 @@
 # RAAD_Lensing
 
-Restoring blurred, EHT-like images of a black hole and estimating its spin $a$ and inclination $i$
-with a dual-headed U-Net. The network is trained on synthetic images of a lensed, optically thin
-accretion disk (the Gralla–Lupsasca–Marrone model, ray-traced with AART), degraded either by a
-Gaussian blur plus noise or by a simulated Event Horizon Telescope observation and reconstruction.
+We restore blurred black hole images with a U-Net and estimate spin $a$ and inclination $i$
+with a two-head CNN and residual-whitened neural forward inversion. We use synthetic images of
+a lensed, optically thin accretion disk (the Gralla–Lupsasca–Marrone model, ray-traced with AART),
+degraded by Gaussian blur plus noise or by simulated Event Horizon Telescope observations and reconstruction.
 
 Class project for Phys 5080 by Aaron Barrios, Rafael Coca Salazar, Deniz Sarman, and Alexandria Terry.
 
@@ -12,7 +12,7 @@ Class project for Phys 5080 by Aaron Barrios, Rafael Coca Salazar, Deniz Sarman,
 | Path | Contents |
 |---|---|
 | `paper.tex`, `paper.pdf`, `references.bib` | The project paper and its bibliography |
-| `black-hole-ml.pdf` | Presentation |
+| `black-hole-ml.pdf`, `black-hole-ml-source.zip` | ML handout and editable LaTeX sources |
 | `Project Proposal.pdf` | Original proposal |
 | `Emission_and_Raytracing.tex/.pdf` | The GLM emission model and Kerr ray tracing, in full mathematical detail |
 | `EHT_Sampling.tex/.pdf` | How the EHT samples an image in Fourier space and how its data are corrupted |

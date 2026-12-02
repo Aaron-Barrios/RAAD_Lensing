@@ -78,17 +78,19 @@ def fit_metric(source, raw, y, target):
 
 
 def neural_pair(images, prior, path):
+    """Return unconstrained inversion and, if given a prior, spin-conditioned inversion."""
     with np.load(path) as archive:
         m = dict(archive)
     a,i = m["a"],m["i"]
     knots = np.stack(np.meshgrid(a,i,indexing="ij"),axis=-1).reshape(-1,2)
     vals = m["templates"].reshape(len(knots),-1)
     obs = pixel_features(images,m)@m["whitening"]
-    spin = (prior-m["low"][0])/m["span"][0]
+    spin = np.zeros(len(images)) if prior is None else (prior-m["low"][0])/m["span"][0]
     table = RegularGridInterpolator((a,i),m["templates"])
     bounds = np.array([[a[0],i[0]],[a[-1],i[-1]]])
     predictions = []
-    for strength in (0.,float(m["strength"])):
+    strengths = (0.,) if prior is None else (0., float(m["strength"]))
+    for strength in strengths:
         targets = np.column_stack((obs,strength*spin))
         augmented = np.column_stack((vals,strength*knots[:,0]))
         u = knots[cKDTree(augmented).query(targets)[1]]

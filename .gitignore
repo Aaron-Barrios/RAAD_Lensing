@@ -26,9 +26,9 @@ eht_real/
 *.zip
 *.npz
 
-# Published hybrid checkpoints contain fitted state
-!/models/handout/hybrid_forward.npz
-!/models/handout/hybrid_control/model.npz
+# Published model catalogs and benchmark predictions
+!/models/handout/neural_forward_[012]_whitened.npz
+!/results/handout/predictions.npz
 
 # Python bytecode
 __pycache__/

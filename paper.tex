@@ -73,9 +73,9 @@ followed by RML reconstruction with \texttt{ehtim} \cite{Chael2016, Chael2018},
 which is our main test case.
 
 On the EHT-style images we compare two estimators of $(a,i)$: a convolutional
-neural network (CNN) with separate spin and inclination heads, and a hybrid
-that blends a direct regression on pooled image features with the inversion of
-a fitted forward model. We also train a U-Net \cite{Ronneberger2015} to recover
+neural network (CNN) with separate spin and inclination heads, and neural
+forward inversion with residual whitening. It starts from the closest match
+in a feature catalog and refines the parameters between grid points. We also train a U-Net \cite{Ronneberger2015} to recover
 the clean image. We score restoration with PSNR and SSIM and parameter
 estimation with mean absolute error (MAE) on 94 held-out test images, and we
 apply the models to archived EHT reconstructions of M87* and Sgr~A*.
@@ -83,19 +83,18 @@ apply the models to archived EHT reconstructions of M87* and Sgr~A*.
 Our main findings are as follows. First, inside the training grid both
 estimators recover the parameters very accurately: on the test set the CNN
 reaches an MAE of 0.0018 in spin and $0.17^\circ$ in inclination, and the
-hybrid 0.0043 and $0.17^\circ$. Second, the U-Net raises the mean PSNR from 32.6
+residual-whitened neural inversion reaches 0.00093 and $0.059^\circ$. Second, the U-Net raises the mean PSNR from 32.6
 to 46.9~dB and the SSIM from 0.923 to 0.989, but an estimator trained on
 EHT-style images does worse on the recovered images (for the CNN, 0.045 in spin
 and $6.0^\circ$ in inclination). A CNN trained on recovered images instead
 reaches 0.0027 and $0.26^\circ$, so restoration shifts the input distribution
-and does not discard the parameter information. Third, far outside the
-training range, direct regressors fail, with inclination errors of
-$11^\circ$--$22^\circ$, while methods that search a fitted forward model stay
-within about $1^\circ$--$5^\circ$; spin remains hard for every method. Finally,
+and does not discard the parameter information. Third, on synthetic EHT-style images far outside both axes of the
+central and shifted training rectangles, the direct CNN's inclination MAE
+was $11.70^\circ$ and $12.78^\circ$. The extended catalog search, fitted on each
+rectangle, reached $3.30^\circ$ and
+$1.85^\circ$, respectively. Finally,
 predictions for the observed sources change substantially with the choice of
 model and input, so we treat them as exploratory.
-% TODO: confirm that the extrapolation figures use EHT-style inputs and that
-% the forward-search variants correspond to the final hybrid.
 
 Our setup has important limitations. The training data come from a single
 emission model with fixed emission parameters, and we do not test on images
@@ -600,8 +599,141 @@ Refine and save: We lightly blur the fit to initialize the next round. After the
 
 
 %----------------------------------------------------------------------
-\section{CNN Generation}
+\section{Regression Models}
 
+\subsection{Neural Forward Inversion}
+
+\subsubsection{Image features and PCA}
+A training example provides a known parameter pair \((a_j,i_j)\) and a synthetic EHT-style image \(I_j\). Image processing produces a target vector \(z_j\) of 24 features. The network learns the direction \((a_j,i_j)\longrightarrow z_j\). At inference, we start with an image and search for the parameter pair whose predicted features are closest.
+
+\paragraph{Scale, crop, and pool.}
+Use the saved intensity scale \(s_I=0.0178534724\), the median peak intensity of the clean training images. Take rows and columns 12 through 51, using zero-based indices, and average each nonoverlapping \(2\times2\) block. For \(p,q\in\{0,\ldots,19\}\),
+\[
+ P_j[p,q]=\frac{1}{4s_I}\sum_{r=0}^{1}\sum_{t=0}^{1}
+ I_j[12+2p+r,\,12+2q+t].
+\]
+The crop is \(40\times40\), the pooled image is \(20\times20\), and its flattened vector \(x_j\) has 400 entries. These block averages are the input to PCA.
+
+\paragraph{Fit PCA on the training images.}
+With \(N=437\), form the mean and centered data matrix
+\[
+ \mu_x=\frac{1}{N}\sum_{j=1}^{N}x_j,\qquad
+ X=\begin{bmatrix}
+ (x_1-\mu_x)^\top\\[-1mm]\vdots\\(x_N-\mu_x)^\top
+ \end{bmatrix}\in\mathbb R^{437\times400}.
+\]
+Let \(V\in\mathbb R^{400\times24}\) contain the eigenvectors of \(X^\top X\) with the 24 largest eigenvalues. Then
+\[
+ z_j=V^\top(x_j-\mu_x)\in\mathbb R^{24}.
+\]
+A score measures how strongly a pooled image contains a particular pattern of variation in the training set. Every validation, test, recovered, or observed image uses the same saved \(s_I,\mu_x,V\).
+
+\subsubsection{Normalize and train the forward map}
+\paragraph{Physical parameters and feature targets.}
+Write \(y=(a,i)^\top\), with \(i\) in degrees. Let \(\ell\) be the pair of training minima and \(d\) the pair of training spans. Coordinate arithmetic is elementwise. The catalog uses \(u\), and the network receives \(v\):
+\[
+ u=\frac{y-\ell}{d},\qquad v=2u-1.
+\]
+Define the 24-component mean \(\mu_z\) and a single root-mean-square scale \(s_z\):
+\[
+ \mu_z=\frac1N\sum_jz_j,\qquad
+ s_z=\sqrt{\frac1{24N}\sum_j\|z_j-\mu_z\|_2^2},\qquad
+ t_j=\frac{z_j-\mu_z}{s_z}.
+\]
+A shared scalar preserves the relative scales of the PCA components during training.
+
+\paragraph{Architecture and loss.}
+The selected MLP is \(2\to192\to192\to24\), with 42,264 trainable parameters including biases:
+\[
+ \begin{aligned}
+ h_1&=\operatorname{GELU}(W_1v+b_1),\\
+ h_2&=\operatorname{GELU}(W_2h_1+b_2),\\
+ g_\theta(v)&=W_3h_2+b_3 .
+ \end{aligned}
+\]
+Here \(\operatorname{GELU}(x)=x\Phi(x)\), with \(\Phi\) the standard normal CDF. The linear output permits signed coefficients. Returning to PCA units gives \(F_\theta(u)=\mu_z+s_zg_\theta(2u-1)\). The same loss can be written in either set of units:
+\[
+ \begin{aligned}
+ \mathcal L(\theta)
+ &=\frac{1}{24N}\sum_j\|g_\theta(v_j)-t_j\|_2^2\\
+ &=\frac{1}{24Ns_z^2}\sum_j\|F_\theta(u_j)-z_j\|_2^2.
+ \end{aligned}
+\]
+Every AdamW update uses all 437 pairs, with learning rate \(0.002\) and weight decay \(10^{-4}\). Each training pair anchors the learned feature map at one point. Between those points the network evaluates its learned dependence on both parameters.
+
+\subsubsection{Select each seed by validation inversion}
+\paragraph{One split, three initializations.}
+Split seed 2026 assigns 437 simulations to training, 94 to validation, and 94 to test. Network seeds \(s=0,1,2\) generate separate PyTorch weight initializations on that same split. They share all images, the PCA projection, target scaling, and the candidate grid. Full-batch updates use every training pair on every step.
+
+\paragraph{Select on parameter recovery.}
+For each seed, try widths 96 and 192, checkpoints at 800, 1,600, 3,200, and 6,400 updates, and distance powers \(p\in\{0,0.25,0.5\}\). Each of the 24 combinations is evaluated by inverting the 94 validation images. The selected triple minimizes
+\[
+ \mathcal V=\frac{1}{94}\sum_{j=1}^{94}
+  \bigl(|\hat u_{a,j}-u_{a,j}|+|\hat u_{i,j}-u_{i,j}|\bigr).
+\]
+Each term is a fraction of its parameter's training span. Feature MSE fits the network, and this validation criterion measures how well the fitted map distinguishes parameter pairs when inverted. The test split is reserved for the final comparison. The last column scores each whitened inversion separately. The main results score the three-seed mean.
+
+\begin{center}
+\begin{tabular}{@{}rrrrrr@{}}
+\toprule
+Seed & Width & Updates & \(p\) & Val. score & Whitened test spin / incl. MAE \\
+\midrule
+0 & 192 & 6,400 & 0 & 0.003366 & \(0.001087 / 0.0618^\circ\) \\
+1 & 192 & 6,400 & 0 & 0.003523 & \(0.000918 / 0.0600^\circ\) \\
+2 & 192 & 6,400 & 0.25 & 0.003554 & \(0.000989 / 0.0609^\circ\) \\
+\bottomrule
+\end{tabular}
+\end{center}
+
+\subsubsection{Build and select the forward catalogs}
+\paragraph{Build the catalog once.}
+For each selected seed, evaluate \(F_s\) on
+\[
+ \mathcal G=\{(m/400,n/400):m,n=0,\ldots,400\}.
+\]
+The resulting \(401\times401=160{,}801\) feature vectors are cached. The random-split grid spans spin \(0.21544\)--\(0.99666\) and inclination \(8.1096^\circ\)--\(89.4270^\circ\). This is a grid in physical parameters after scaling back by the training spans.
+
+\paragraph{Distance used for catalog selection.}
+For each candidate fit, let \(\sigma_k\) be the population standard deviation of training PCA component \(k\) and set \(w_k(p)=\max(\sigma_k,10^{-12})^{-p}\). Given a validation image with measured features \(z_\ast\), the catalog search evaluates
+\[
+ \hat u_{\rm cat}=\underset{u\in\mathcal G}{\arg\min}
+   \sum_{k=1}^{24}\left[w_k(p)\bigl(z_{\ast,k}-F_k(u)\bigr)\right]^2.
+\]
+For \(p=0\) this is ordinary Euclidean distance in PCA space. Positive \(p\) gives lower-variance components greater relative weight. This search selects the forward nets and produces the parent catalogs. The three selected values of \(p\) belong to that validation procedure.
+
+\subsubsection{Residual Whitening and Inversion}
+The final estimator reuses the three selected forward maps. Each seed fits its own full \(24\times24\) transform to the errors its map makes on the same 437 training images. PCA defines the feature coordinates, the MLP predicts those coordinates, and the residual covariance defines the inference distance.
+
+\paragraph{Measure and correct training residuals.}
+For each seed, keep every other catalog knot and the endpoints. On the random-split grid this leaves \(201\times201\) knots. Let \(\widetilde F_s(u)\) be the bilinear interpolant on those knots. For the training pairs, compute
+\[
+ \begin{aligned}
+ r_{s,j}&=z_j-\widetilde F_s(u_j),&
+ \bar r_s&=\frac1N\sum_j r_{s,j},\\
+ C_s&=\frac1{N-1}\sum_j(r_{s,j}-\bar r_s)(r_{s,j}-\bar r_s)^\top
+    =Q_s\operatorname{diag}(\lambda_s)Q_s^\top .
+ \end{aligned}
+\]
+Center the predicted features at \(\widetilde F_s(u)+\bar r_s\). For the covariance eigenvalues, use \(b_k=\max(\lambda_{s,k},0)+0.05\,\overline{\lambda_s}+10^{-15}\). With \(W_s=Q_s\operatorname{diag}(b_k^{-1/2})\), the squared mismatch is
+\[
+ D_s(u)=\bigl\|W_s^\top[z_\ast-\widetilde F_s(u)-\bar r_s]\bigr\|_2^2.
+\]
+The residual covariance captures correlations between prediction errors. The variance floor limits the influence of directions with tiny estimated error variance.
+
+\paragraph{Nearest knot and continuous refinement.}
+Start at the nearest whitened knot. Let \(e(u)\) be the whitened predicted features minus the whitened query, and estimate its Jacobian \(J\) by finite differences with \(10^{-4}\) offsets clipped to the grid bounds. The implementation tries six updates of the form
+\[
+ u_{\rm trial}=\operatorname{clip}_{\rm grid}\!
+   \left[u-(J^\top J+10^{-8}I)^{-1}J^\top e(u)\right].
+\]
+An update is accepted only when the mismatch decreases. The search is restricted to the catalog's parameter bounds. Within those bounds it can return a point between knots. The only objective is feature mismatch.
+
+\paragraph{Average the three parameter estimates.}
+Convert each refined coordinate \(\hat u_s\) back to spin and degrees with \(\hat y_s=\ell+d\odot\hat u_s\), where \(\odot\) denotes elementwise multiplication. For an individual image, report \(\bar y=(\hat y_0+\hat y_1+\hat y_2)/3\). On the test set \(T\), score that mean prediction separately for each target \(q\):
+\[
+ \operatorname{MAE}_{q}=\frac{1}{|T|}
+    \sum_{j\in T}\left|\frac{\hat y_{j0,q}+\hat y_{j1,q}+\hat y_{j2,q}}{3}-y_{j,q}\right|.
+\]
 
 %----------------------------------------------------------------------
 \section{CNN Evaluation} %on training data
@@ -609,6 +741,14 @@ Refine and save: We lightly blur the fit to initialize the next round. After the
 
 %----------------------------------------------------------------------
 \section{Results} %on testing data
+
+On the 94 random-holdout simulations, replacing the EHT-style input with its
+U-Net recovery increases the fixed forward model's MAE from 0.00093 to 0.01865
+in spin and from $0.059^\circ$ to $1.503^\circ$ in inclination. On the
+archived real EHT images, the neural search estimates $(a,i)=(0.975,9.47^\circ)$
+for M87* and $(0.935,8.11^\circ)$ for Sgr~A*. The latter inclination reaches
+the lower edge of the search grid. These observed-source outputs are estimates
+from the simulation-trained model.
 
 
 %----------------------------------------------------------------------
