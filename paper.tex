@@ -190,6 +190,413 @@ Blah
 
 %----------------------------------------------------------------------
 \section{Image Blurring}
+In this section, we are going to focus on how we are blurring our clean images. As a test, we are first going to apply Gaussian blurring. Then, to simulate what the Event Horizon Telescope actually observes, we will apply EHT-blurring. 
+
+\subsection{Gaussian Blurring}
+Before simulating the actual blurred images. First, we test our system by adidng Gauissina blurring and noise. We model by using a two-dimensional circular Gaussina as the point spread function (PSF):
+
+$$
+G_\sigma(x,y)=\frac{1}{2\pi\sigma^2}
+\exp\left(-\frac{x^2+y^2}{2\sigma^2}\right).
+$$
+We use a Gaussin beam with a full width at half maximum (FWHM) of $20\,\mu\mathrm{as}$. Since each pixel corresponds to approxiametly $3.27\,\mu\mathrm{as}$, we obtain the standard deviation in pixel units: 
+$$
+\sigma_{\mathrm{px}}
+=\frac{20}{2\sqrt{2\ln 2}\times3.27}
+\approx 2.6\;\text{pixels}
+$$
+
+Then, we convolve the clean image with the Gaussian PSF: 
+$$
+I_{\mathrm{blur}}(x,y)
+=(I_{\mathrm{clean}}*G_\sigma)(x,y)
+$$
+
+Then, we are adding Gaussian noise. For each pixel, we independently have a noise value from a zero-mean Gaussian distribution:
+$$
+\epsilon(x,y)\sim
+\mathcal{N}(0,\sigma_{\mathrm{noise}}^2)
+$$
+
+We set the standard deviation of the noise to 3 percent of the maximum intensity of the blurred image. Finally, we add the generated noise to the blurred image: 
+
+$$
+I_{\mathrm{degraded}}(x,y) = I_{\mathrm{blur}}(x,y)+\epsilon(x,y)
+$$
+
+So, the entire process can be summarized as 
+
+$$
+I_{\mathrm{degraded}}(x,y)
+=(I_{\mathrm{clean}}*G_\sigma)(x,y)
++\epsilon(x,y)
+$$
+
+\subsection{EHT-Blurring}
+
+To implement this we are going to use the package "ehtim". In this section, the structure of this package will be explained. 
+
+EHT measure Fourier components of the image instead of the pixels of a black hole image. 
+
+\subsubsection{What does the EHT actually measure?}
+
+\textbf{Interferometry and Baselines}
+
+The EHT is not a single telescope. It is a collection of radio telescopes located in different parts of the Earth. They work together using a technique called \textbf{Very Long Baseline Interferometry (VLBI)}.  
+
+Imagine we have two telescopes, i and j. They receive electromagnetic radiation that is emitted by the region surrounding the black hole. The electric fields measured by these telescopes are $E_i(t)$ and $E_j(t)$. We are going to use their correlation: $\langle E_i(t)E_j^*(t)\rangle$. 
+
+The separation vector between these two telescopes is called the baseline:
+
+$$ b_{ij}= r_i- r_j $$
+
+The characteristic angular scale is 
+$$
+\theta \sim \frac{\lambda}{|\mathbf{b}_{\perp}|}
+$$
+
+where $\lambda$ is the wavelength of the observed electromagnetic radiation and $\mathbf{b}_{\perp}$ is the baseline vector projected onto the plane perpendicular to the line of sight. So, $|\mathbf{b}_{\perp}|$ is the projected separation between the two telescopes. 
+
+Short baselines provide information about large-scale structures; where, long baselines provide information about small-scale structures. 
+
+\textbf{What is visibility?}
+
+According to the van Cittert-Zernike theorem, the correlation between the signals received by two telescopes gives a quantity called \textbf{complex visibility}.  
+
+\begin{equation}
+V(u,v)=\iint I(x,y)e^{-2\pi i(ux+vy)}\,dx\,dy
+\end{equation}
+
+where $I(x,y)$ is original brightness distribution; $x,y$ are coordinates; $u,v$ are spatial frequencies; $V(u,v)$ is complex visibility; $\lambda$ is observing wavelength. 
+
+This equation is simply a two-dimensional Fourier transform. Basically, we are taking the Fourier transform of the image. This image can be represented as a combination of spatial waves with different frequencies and orientations. 
+
+The Fourier transform tells us how much of each spatial wave exists in the original image. A visibility is complex:
+
+$$
+V(u,v)=|V(u,v)|e^{i\phi(u,v)}.
+$$
+
+The amplitude tells us the strength of a Fourier component, while its phase provides information about the brightness distribution. 
+
+In the ethim package,
+
+The image is discrete, so the integral becomes a summation:
+$$
+V(u,v)\approx
+\sum_{m=1}^{N_x}\sum_{n=1}^{N_y}
+F_{mn}e^{-2\pi i(ux_m+vy_n)},
+$$
+
+where $F_{mn}$ is the flux in each pixel. 
+
+\subsubsection{What are u and v?}
+
+The quantities $u$ and $v$ represent the projected separation of two telescopes measured in units of wavelength.
+
+$$
+u=\frac{b_x}{\lambda},
+\qquad
+v=\frac{b_y}{\lambda}.
+$$
+
+Where $b_x$ and $b_y$ are components of the projected baseline. $u, v$ are not coordinates in the original image. They are coordinates in Fourier space. 
+
+However, the Earth rotates, so the projected baseline changes over time, even though the telescopes remain stationary on Earth. So, the telescopes' orientation relative to the black hole changes as the Earth rotates.  
+
+$$
+u=\frac{1}{\lambda}
+(L_X\sin H+L_Y\cos H),
+$$
+
+$$
+v=\frac{1}{\lambda}
+(-L_X\sin\delta\cos H
++L_Y\sin\delta\sin H
++L_Z\cos\delta).
+$$
+
+Where $L_X, L_Y, L_Z$ are the components of the original baseline; $\delta$, declination, is the angle between the astronomical object and the celestial equator; $H$, the hour angle, describes how far an astronomical object is angularly displaced from a reference meridian due to Earth's rotation.
+
+As $H$ changes, ecah baseline traces a curve in Fourier space. This process is called \textbf{Earth-rotation synthesis}. If there are $N$ telescopes, the number of possible baselines is 
+
+$$ N_{\mathrm{bl}}=\frac{N(N-1)}{2} $$
+
+In the ethim package, 
+
+There is an array file that contains information about the telescopes, including their positions and sensitivities. Then the package generates the observation by taking telescope configuration, integration time, time between observations, observation start time, observation end time, observation bandwidth as inputs.  
+
+\subsubsection{Incomplete Sampling of Fourier Space}
+
+If we knew the visibility at every point in Fourier space, we could recover the original image by taking the inverse Fourier transform. 
+
+$$
+I(x,y)=\iint V(u,v)e^{2\pi i(ux+vy)}dudv.
+$$
+
+
+However, the EHT only measure certain points in Fourier space because it has a limited number of telescopes. Therefore, we are introducing a sampling function: 
+
+$$
+S(u,v)=
+\sum_{k=1}^{K}
+\left[
+\delta(u-u_k)\delta(v-v_k)
++
+\delta(u+u_k)\delta(v+v_k)
+\right].
+$$
+
+This function selectes the measured Fourier components and excludes the unmeasured ones. Therefore,
+
+$$
+V_{sampled} (u,v) = S(u,v)V(u,v)
+$$
+
+The missing information cannot be uniquely recovered from the measurements alone. This is called the \textbf{null space of the measurement}.
+
+This is one of the reasons why machine learning can be useful in black hole image reconstruction. 
+
+\subsubsection{Dirty Image and Dirty Beam}
+
+Suppose we take the inverse Fourier transform of our incomplete observation. We obtain what is called a \textbf{dirty image}:
+
+$$
+I_D(x,y)=
+\iint S(u,v)W(u,v)V(u,v)
+e^{2\pi i(ux+vy)}dudv,
+$$
+
+where $W(u,v)$ represents the weighting of the measurements. 
+
+Using our previous information and the convolution theorem, 
+
+$$
+V(u,v)=\mathcal{F}[I(x,y)].
+$$
+
+$$
+I_D=\mathcal{F}^{-1}[SWV].
+$$
+
+$$
+I_D=\mathcal{F}^{-1}[V(SW)].
+$$
+
+$$
+\mathcal{F}^{-1}[AB]
+=\mathcal{F}^{-1}[A]*\mathcal{F}^{-1}[B].
+$$
+
+$$
+A = V(u,v), B = S(u,v)W(u,v)
+$$
+
+$$
+I_D(x,y)=
+\mathcal{F}^{-1}[V]*
+\mathcal{F}^{-1}[SW]
+$$
+
+$$
+\mathcal{F}^{-1}[V]=I(x,y).
+$$
+
+$$
+B_D(x,y)=
+\mathcal{F}^{-1}[S(u,v)W(u,v)]
+$$
+
+$$
+I_D(x,y)=I(x,y)*B_D(x,y)
+$$
+
+The quantity $B_D$ is called the \textbf{dirty beam}. The dirty beam describes how a single bright point in the original image appears in the image produced by the interferometer. So, the dirty beam is effectively the point-spread function of the interferometer. 
+
+In the ethim package, 
+
+We use this dirty image and dirty beam structure.
+
+If we compare the dirty beam with the Gaussian PSF, we see that they serve the same mathematical purpose. However, they describe different imaging responses. Gaussian PSF is a simplified model, weheras the dirty beam is determined by the actual Fourier sampling and weighting of the interferometer.
+
+Where the equation for the Gaussian blurring uses the Gaussian function;  
+
+$$I_{\mathrm{blurred}}(x,y)=I(x,y)*G_\sigma(x,y)$$
+
+for the dirty beam, the resulting dirty image is 
+
+$$I_D(x,y)=I(x,y)*B_D(x,y)$$
+
+The convolution operation is the same. The function with which we convolve the original image is different. 
+
+\subsubsection{Observational Errors}
+
+So far, we have assumed that the sampled Fourier components are measured perfectly. In reality, there are instrumental and atmospheric errors. 
+
+The measurement equation is
+
+$$V_{ij}^{\mathrm{obs}}(t)
+=g_i(t)g_j^*(t)V_{ij}(t)+\epsilon_{ij}(t)$$
+
+Where $V_{ij}(t)$ is the true visibility between telescopes i and j; $V_{ij}^{obs}(t)$ is the visibility actually measured; $g_i(t)$ is the complex gain of telescope i; $g^*_j(t)$ is the complex conjugate of the gain of telescope j; $\epsilon_{ij}(t)$ is the additive measurement noise; $t$ is the observation time.
+
+We would measure the result of the Fourier transform formula for the visibility if the telescopes were perfect. 
+
+The interferometer measures the correlation between the electric field signals recieved by two telescopes. 
+
+$$
+V_{ij}=\left\langle E_iE_j^*\right\rangle,
+$$
+
+However,
+$$E_i^{\mathrm{obs}}=g_iE_i
+\quad
+E_j^{\mathrm{obs}}=g_jE_j
+$$
+
+$$
+g_i=|g_i|e^{i\phi_i}
+\quad
+g_j^*=|g_j|e^{-i\phi_j}.
+$$
+
+
+$g_i, g_j$ describe how each telescope modifies the electromagnetic signal it receives. Each telescope has its own gain function because each telescope has different atmospheric conditions and instrumental properties. 
+
+
+$$
+V_{ij}^{\mathrm{obs}}
+=\left\langle
+E_i^{\mathrm{obs}}
+(E_j^{\mathrm{obs}})^*
+\right\rangle.
+$$
+
+$$
+V_{ij}^{\mathrm{obs}} = g_ig_j^*\left\langle E_iE_j^*\right\rangle. = g_ig_j^*V_{ij}
+$$
+
+$$
+V_{ij}^{\mathrm{obs}}
+=|g_i||g_j|e^{i(\phi_i-\phi_j)}V_{ij}
+$$
+
+
+$\epsilon_{ij}(t)$ is the thermal noise. 
+
+Unlike Gaussian noise, this noise is added to the visibility measurements.
+
+The gain functions modify the amplitude and phase of the visibility, while thermal noise adds random fluctuations. These quantities are introduced in ehtim to simulate the physical conditions that affect real measurements. 
+
+\subsubsection{Closure Quantities}
+
+We introduced the errors in the previous section. We said $g_i, g_j$ are the gain functions. We do not always know the exact values of these gain functions. This creates a problem when we try to reconstruct the original black hole image. Closure quantities help us overcome this problem. 
+
+There are two main closure quantities used in EHT observations: closure phase (eliminate the phase error), closure amplitude (eliminates the amplitude gain errors). 
+
+\textbf{Closure Phase}
+
+Suppose we have three telescopes i,j,k and they form a triangle. Because of the gain function the measured phases are 
+
+$$
+\Phi_{ij}^{\mathrm{obs}}=
+\Phi_{ij}+\phi_i-\phi_j,
+$$
+
+$$
+\Phi_{jk}^{\mathrm{obs}}=
+\Phi_{jk}+\phi_j-\phi_k,
+$$
+
+$$
+\Phi_{ki}^{\mathrm{obs}}=
+\Phi_{ki}+\phi_k-\phi_i.
+$$
+
+If we add these three equations, all phase errors cancel:
+
+$$
+\psi_{ijk} = \Phi_{ij} + \Phi_{jk} + \Phi_{ki}
+$$
+
+This is called the closure phase. 
+
+\textbf{Closure Amplitude}
+
+Similarly, this time with four telescopes, we can construct a closure amplitude:
+
+$$
+A_{ijkl}=
+\frac{|V_{ij}^{\mathrm{obs}}||V_{kl}^{\mathrm{obs}}|}
+{|V_{ik}^{\mathrm{obs}}||V_{jl}^{\mathrm{obs}}|}.
+$$
+
+The amplitude gains cancel in the ratio. 
+
+Closure quantities are useful for reconstructing images when the gains are not perfectly known. However, they do not eliminate thermal noise. 
+
+In the ehtim package, we can find these closure quantities. 
+
+\subsubsection{How does ehtim reconstruct an image?}
+Now we have the measurements. How can we obtain an image from them? There are two methods: CLEAN and RML (Regularized Maximum Likelihood). 
+
+\textbf{CLEAN:} The main idea is to iteratively identify bright components in the dirty image and subtract the shifted and scaled versions of the dirty beam.
+
+\textbf{RML (Regularized Maximum Likelihood):} The main idea is that it finds an image that agrees with the observations while satisfying certain prior assumptions.
+
+The RML objective function is 
+
+$$
+J(I) = \sum_d \alpha_d \chi_d^2(I)
++ \sum_R \beta_R R(I)
+$$
+
+The first term measures how well the reconstructed image agrees with the observational data. $\chi_d^2$ measures the disagreement between the observed visibilities and the predicted visibilities. The second term introduces prior assumptions about the image. $R(I)$ penalizes the properties we don't want for the reconstructed image.  
+
+The algorithm starts with an initial image and calculates its predicted visibilities. These visibilities are compared with the observed visibilities through a data-fitting term. Since we have missing terms in the Fourier components, many possible images can agree with the same observations. Therefore, there are additional regularization terms are introduced. These terms can encourage smoothness, similarity to the Gaussian structure, total flux density close to the specified value, etc. The algorithm iteratively adjusts the pixel intensities to minimize an objective function that combines the data-fitting term and the regularization terms.
+
+\subsubsection{How do you apply ehtim to the balck hole images?}
+
+Before using the package, there is a physical converison. The ray-traced images are calculated in units of the gravitational radius: 
+$$
+r_g=\frac{GM}{c^2}.
+$$
+
+However, EHT observes angular coordinates on the sky. Therefore, we need to convert our coordinates using 
+
+$$
+\theta_g=\frac{GM}{c^2D},
+$$
+
+where $D$ is the distance to the black hole. If the ray-traced coordinate is $\alpha$, expressed in gravitational-radius units,
+
+$$
+x_{\mathrm{rad}}=\theta_g\alpha.
+$$
+
+Also, if the simulated images have arbitrary intensity units, we need to choose a physical total flux normalization. 
+
+\subsubsection{Overall}
+ehtim is not simply a tool for blurring black hole images. It models how the telescope obtains information about an image. 
+
+The package algorithm is as follows: it receives the original clean image, calculates its Fourier representation, then introduces sampling (missing information occurs), adds errors, and calculates the observations. Lastly, by RML, the reconstructed image is obtained. 
+
+In our project, 
+
+we use ehtim to answer what our clean, ray-traced black hole images look like if we observed them with the EHT array and reconstructed them from its measurements.
+
+The steps are 
+
+Prepare the simulated image: We give ehtim a clean image. We convert the pixel size to radians and scale the image to the assumed total flux. \\
+
+Simulate an EHT observation: We take the Fourier-transform of the clean image and then, sample it where the telescope pairs would measure it. Then, add thermal noise. The resulting measurements are the visibilities.\\
+
+Start with a Gaussian image: We are using the gaussian image as a first guess and a reference for the reconstruction. \\
+
+Fit the image using RML: We predict the visibilities from the current guess and compare them with the simulated measurements. Then, we adjust the pixels. Also, we follow the regulations which are smoothness, similarity to the Gaussian reference, and the expected total flux. \\ 
+
+Refine and save: We lightly blur the fit to initialize the next round. After the final round, we normalize and save the reconstructed image. \\
+
 
 
 %----------------------------------------------------------------------
