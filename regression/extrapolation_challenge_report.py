@@ -15,8 +15,8 @@ from .report import csv_write
 
 LABELS = {
     "cnn_60": "Direct CNN · 60 epochs", "cnn_300": "Direct CNN · 300 epochs", "joint_60": "Joint U-Net · λ=0.1",
-    "feature_mlp": "Inverse feature MLP", "thin_plate": "Thin-plate search", "quadratic": "Quadratic search",
-    "forward_mlp": "Neural forward search", "forward_tangent": "Neural forward · tangent",
+    "feature_mlp": "Inverse feature MLP", "thin_plate": "Spline inversion", "quadratic": "Quadratic search",
+    "forward_mlp": "Neural grid search", "forward_tangent": "Neural grid search (tangent)",
 }
 COLORS = {
     "cnn_60": "#687586", "cnn_300": "#26384b", "joint_60": "#b64e4b", "feature_mlp": "#a47522",
@@ -120,7 +120,7 @@ def figures(scores, panels, out):
             ax.grid(axis="x", alpha=.24)
             ax.spines[["top", "right", "left"]].set_visible(False)
     fig.suptitle("Prediction far outside both training axes", fontsize=16, fontweight="bold")
-    fig.supxlabel("Lines show the range across three neural seeds. Thin-plate and quadratic fits are deterministic.", fontsize=9)
+    fig.supxlabel("Lines show the range across three neural seeds. Spline and quadratic fits are deterministic.", fontsize=9)
     save_figure(fig, out, "far_both_comparison")
 
     methods = ("thin_plate", "forward_mlp", "forward_tangent", "cnn_300")

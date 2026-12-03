@@ -61,12 +61,28 @@ BASE = np.array([np.median(spins), np.median(incs)])
 models = {
     ('CNN', 'EHT-style'): d['cnn_eht'],
     ('CNN', 'U-Net recovered'): d['cnn_recovered'],
-    ('Hybrid', 'EHT-style'): d['hybrid_eht'][None],
-    ('Hybrid', 'U-Net recovered'): d['hybrid_recovered'][None],
-    ('Median predictor', 'constant'): np.broadcast_to(BASE, (1,) + y.shape).copy(),
 }
-check = {('CNN', 'EHT-style'): 'cnn_eht', ('CNN', 'U-Net recovered'): 'cnn_recovered',
-         ('Hybrid', 'EHT-style'): 'hybrid_eht', ('Hybrid', 'U-Net recovered'): 'hybrid_recovered'}
+check = {('CNN', 'EHT-style'): 'cnn_eht', ('CNN', 'U-Net recovered'): 'cnn_recovered'}
+
+for prefix, forward_name, observed_key in (
+    ('spline_forward', 'Spline inversion', 'spline_forward'),
+    ('neural_forward', 'Whitened neural inversion', 'neural_forward_mean'),
+    ('hybrid', 'Quartic hybrid', 'hybrid'),
+):
+    if f'{prefix}_eht' in d:
+        break
+else:
+    raise ValueError('No supported forward estimator in the prediction archive.')
+
+for view, label in (('eht', 'EHT-style'), ('recovered', 'U-Net recovered')):
+    key = f'{prefix}_{view}'
+    prediction = d[key]
+    # The archived whitened benchmark scores the ensemble prediction once per image.
+    if prefix == 'neural_forward':
+        prediction = prediction.mean(axis=0)
+    models[forward_name, label] = prediction[None]
+    check[forward_name, label] = key
+models['Median predictor', 'constant'] = np.broadcast_to(BASE, (1,) + y.shape)
 
 R = {}
 for key, P in models.items():
@@ -96,12 +112,13 @@ for (m, inp), r in R.items():
         for k in ['r2', 'skill', 'p95', 'within']:
             add('in-grid', item, f'{nm}_{k}', r[f'{nm}_{k}'])
 
-# paired CNN vs hybrid differences
-cnn_e, hyb_e = np.abs(d['cnn_eht'] - y[None]).mean(axis=0), np.abs(d['hybrid_eht'] - y)
+# paired CNN vs forward inversion differences
+cnn_e = np.abs(d['cnn_eht'] - y[None]).mean(axis=0)
+forward_e = np.abs(models[forward_name, 'EHT-style'][0] - y)
 for t, nm in enumerate(['spin', 'inc']):
-    diff = hyb_e[:, t] - cnn_e[:, t]
+    diff = forward_e[:, t] - cnn_e[:, t]
     lo, hi = boot(diff)
-    add('in-grid', 'Hybrid minus CNN | EHT-style', nm + '_MAE_diff', diff.mean(), lo, hi)
+    add('in-grid', f'{forward_name} minus CNN | EHT-style', nm + '_MAE_diff', diff.mean(), lo, hi)
 
 # image quality, following the write-up definitions
 C, E, Rr = d['clean'] / INT_SCALE, d['eht'] / INT_SCALE, d['recovered'] / INT_SCALE
@@ -110,7 +127,8 @@ g /= g.sum()
 
 
 def psnr(a, b):
-    return 10 * np.log10(1 / np.maximum(((a - b) ** 2).mean(axis=(1, 2)), 1e-20))
+    mse = np.square(a.astype(np.float64) - b).mean(axis=(1, 2))
+    return -10 * np.log10(np.maximum(mse, 1e-20))
 
 
 def ssim(a, b):
@@ -132,15 +150,16 @@ for name, X in [('EHT-style input', E), ('U-Net recovery', Rr)]:
     add('image-quality', name, 'PSNR_p5', Q[name]['psnr_p5'])
     add('image-quality', name, 'SSIM_mean', s.mean(), *Q[name]['ssim_ci'])
     add('image-quality', name, 'SSIM_min', s.min())
-assert abs(Q['EHT-style input']['psnr'] - sc['image_quality']['eht'][0]) < 1e-6
-assert abs(Q['U-Net recovery']['ssim'] - sc['image_quality']['restored'][1]) < 1e-6
+for label, view in (('EHT-style input', 'eht'), ('U-Net recovery', 'restored')):
+    np.testing.assert_allclose([Q[label]['psnr'], Q[label]['ssim']], sc['image_quality'][view],
+                               rtol=0, atol=1e-6, err_msg=label)
 print('PSNR/SSIM replicate scores.json.')
 
 # ------------------------------------------------------------ extrapolation
 METHODS = ['cnn', 'thin_plate', 'neural_forward', 'neural_tangent', 'thin_plate_bounded', 'neural_forward_bounded']
-LABEL = {'cnn': 'CNN', 'thin_plate': 'Thin-plate search', 'neural_forward': 'Neural forward search',
-         'neural_tangent': 'Neural forward, tangent', 'thin_plate_bounded': 'Thin-plate, bounded',
-         'neural_forward_bounded': 'Neural forward, bounded'}
+LABEL = {'cnn': 'CNN', 'thin_plate': 'Spline inversion (extended)', 'neural_forward': 'Neural grid search (extended)',
+         'neural_tangent': 'Neural grid search (tangent)', 'thin_plate_bounded': 'Spline inversion (bounded)',
+         'neural_forward_bounded': 'Neural grid search (bounded)'}
 REGIONS = ['in_range', 'near_both', 'far_both', 'mixed_both', 'far_spin', 'far_inclination']
 
 
@@ -163,13 +182,17 @@ def extrapolation_scores(path, tag):
             add(f'extrapolation-{tag}', f'{reg} | {m}', 'inc_MAE', e_['inc'], *e_['inc_ci'])
             add(f'extrapolation-{tag}', f'{reg} | {m}', 'spin_skill', e_['spin_skill'])
             add(f'extrapolation-{tag}', f'{reg} | {m}', 'inc_skill', e_['inc_skill'])
-    # paired CNN vs neural forward search on far_both
-    g1 = per[(per.method == 'cnn') & (per.region == 'far_both')].sort_values('simulation_id')
-    g2 = per[(per.method == 'neural_forward') & (per.region == 'far_both')].sort_values('simulation_id')
-    for col, nm in [('spin_abs_error', 'spin'), ('inclination_abs_error_deg', 'inc')]:
-        diff = g1[col].values - g2[col].values
-        lo, hi = boot(diff)
-        add(f'extrapolation-{tag}', 'far_both | CNN minus neural_forward', nm + '_MAE_diff', diff.mean(), lo, hi)
+    exterior = per[per.region == 'far_both'].set_index('simulation_id')
+    columns = ['spin_abs_error', 'inclination_abs_error_deg']
+    cnn = exterior.loc[exterior.method == 'cnn', columns]
+    for method in ('thin_plate', 'neural_forward'):
+        comparator = exterior.loc[exterior.method == method, columns]
+        differences = cnn.subtract(comparator).to_numpy()
+        if not np.isfinite(differences).all():
+            raise ValueError(f'Missing matched far-both predictions in {tag} for {method}.')
+        for diff, name in zip(differences.T, ('spin', 'inc'), strict=True):
+            lo, hi = boot(diff)
+            add(f'extrapolation-{tag}', f'far_both | CNN minus {method}', name + '_MAE_diff', diff.mean(), lo, hi)
     return out
 
 
@@ -183,19 +206,21 @@ PUB = {'M87*': {'spin': (0.90, 0.05), 'inc': (17.2, 3.3)}, 'Sgr A*': {'spin': (0
 OBS = []
 for src, v in obs.items():
     for view, vname in [('observed', 'EHT image'), ('unet_recovered', 'U-Net recovery')]:
-        for mdl, mname in [('cnn_mean', 'CNN'), ('hybrid', 'Hybrid')]:
+        for mdl, mname in [('cnn_mean', 'CNN'), (observed_key, forward_name)]:
             sp, inc = v[view][mdl]
             zs = (sp - PUB[src]['spin'][0]) / PUB[src]['spin'][1]
             zi = (inc - PUB[src]['inc'][0]) / PUB[src]['inc'][1] if 'inc' in PUB[src] else None
             OBS.append((src, mname, vname, sp, inc, zs, zi))
+            add('observed', f'{src} | {mname} | {vname}', 'spin', sp)
+            add('observed', f'{src} | {mname} | {vname}', 'inclination_deg', inc)
             add('observed', f'{src} | {mname} | {vname}', 'spin_z_vs_published', zs)
             if zi is not None:
                 add('observed', f'{src} | {mname} | {vname}', 'inc_z_vs_published', zi)
 
 # ------------------------------------------------------------------- output
 os.makedirs(args.out, exist_ok=True)
-with open(os.path.join(args.out, 'scorecard_results.csv'), 'w', newline='') as fh:
-    w = csv.DictWriter(fh, fieldnames=list(rows[0]))
+with open(os.path.join(args.out, 'scorecard_results.csv'), 'w', newline='', encoding='utf-8') as fh:
+    w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator='\n')
     w.writeheader()
     w.writerows(rows)
 

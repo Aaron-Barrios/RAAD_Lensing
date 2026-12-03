@@ -1,61 +1,40 @@
 # Benchmark the trained RAAD Lensing models
 
-This guide benchmarks the U-Net, direct CNN, and neural forward inversion on the archived random holdout. Each input is a 64 × 64 intensity image. The U-Net recovers a cleaner image, and the CNN and neural forward inversion estimate dimensionless black hole spin and observer inclination in degrees. The benchmark runs on CPU and evaluates both estimators on the same EHT-style inputs before and after U-Net recovery.
+The direct CNN and spline forward inversion estimate dimensionless spin and inclination in degrees. A U-Net recovers an image from an EHT-style reconstruction. The benchmark evaluates the same fixed estimators before and after recovery on 94 held-out simulations.
 
-## 1. Set up Python and get the evaluation data
+## Run the benchmark
 
-Run commands from the `RAAD_Lensing` repository root, where `README_models.md` and `regression/` are located. Create a Python 3.13 environment and install NumPy, SciPy, Matplotlib, and PyTorch. The replay was verified with Python 3.13, NumPy 2.5.3, SciPy 1.18.1, Matplotlib 3.11.2, and PyTorch 2.9.1. On Windows PowerShell, these commands use the virtual environment directly. On macOS or Linux, replace `.venv/Scripts/python.exe` with `.venv/bin/python`.
+From the repository root, install NumPy, SciPy, Matplotlib, and PyTorch. The example uses PowerShell and Python 3.13. On macOS or Linux, use the environment's `bin/python`.
 
 ```powershell
 python -m venv .venv
 .venv/Scripts/python.exe -m pip install numpy scipy matplotlib torch==2.9.1
+.venv/Scripts/python.exe -m regression.benchmark_models --out data/model-benchmark --observed
 ```
 
-The trained checkpoints and forward catalogs ship with the repo in `models/handout/`. The held-out benchmark reads `data/dataset.zip`, which also ships with the repo, so it runs straight after cloning. Keep the ZIP intact. If you keep it elsewhere, pass `--data-dir /path/to/dataset-directory` to the benchmark. For inference on your own images, use the checked-in checkpoints and catalogs.
+Choose a fresh output directory. The simulations are in [data/dataset.zip](data/dataset.zip). The optional observed-image run reads [M87*](data/m87_101.npz) and [Sgr A*](data/sgra_097_avg.npz) from the same data directory. To use data at another location, pass the directory with `--data-dir`.
 
-```text
-models/handout/
-├── restoration_config.json
-├── unet.pt
-├── cnn_seed_0.pt
-├── cnn_seed_1.pt
-├── cnn_seed_2.pt
-├── neural_forward_0_whitened.npz
-├── neural_forward_1_whitened.npz
-└── neural_forward_2_whitened.npz
-```
-
-- `dataset.zip` contains paired simulated clean, Gaussian-degraded, and EHT-style images and labels. Its SHA-256 is `20f1329733d7b29559eee13dcaf3f2c1293327a47bb38faa3bf37cc0fd6e93d1`. `restoration_config.json` records the saved intensity scale, seed list, and data hashes. [Download the dataset ZIP](https://github.com/Aaron-Barrios/RAAD_Lensing/raw/a047cee04f37deda671c6d5128c3220556f5f804/data/dataset.zip).
-- Each neural forward catalog contains the training-only PCA projection, the 201 × 201 knot grid, a seed-specific 24 × 24 residual whitening transform, and the bias-corrected, whitened templates. The 401 × 401 parent catalogs selected the forward networks during validation. Inference uses only the saved whitened files.
-- The optional real EHT inputs are checked in separately from the simulation ZIP. M87* uses the fiducial reconstruction and Sgr A* uses an average of 48 reconstructions. [M87* input](data/m87_101.npz) · [Sgr A* input](data/sgra_097_avg.npz)
-
-## 2. Run the held-out benchmark
-
-```powershell
-.venv/Scripts/python.exe -m regression.benchmark_models --out data/model-benchmark
-```
-
-Choose a new `--out` directory for each run. The command checks the dataset hashes and regenerates the original random split with seed 2026 using `regression.data.make_split`. It runs inference on all 94 test IDs and prints and saves `scores.json`. `predictions.npz` contains `ids`, true `targets`, the `eht`, `clean`, and `recovered` images in original intensity units, and each regressor's predictions on both input views. CNN arrays have shape `(3, 94, 2)` in `cnn_seeds` order. Neural forward arrays also have shape `(3, 94, 2)`, in `neural_forward_seeds` order. The last axis of every target array is `[spin, inclination_deg]`.
-
-The table below gives the reference CPU replay. Minor numerical differences can arise across hardware. For a practical check, allow up to `0.0002` spin MAE, `0.02°` inclination MAE, `0.02 dB` PSNR, and `0.0002` SSIM in absolute difference.
+The benchmark checks the hashes in [restoration_config.json](models/handout/restoration_config.json) and recreates the split with seed 2026. It writes [scores.json](results/handout/scores.json), [predictions.npz](results/handout/predictions.npz), and, with `--observed`, [observed_predictions.json](results/handout/observed_predictions.json). The archive records IDs, labels, original-intensity images, and predictions. The target axis is `[spin, inclination_deg]`. Spline arrays have shape `(94, 2)`. The CNN and whitened neural arrays have shape `(3, 94, 2)` in saved seed order.
 
 | Regressor | Input | Spin MAE | Inclination MAE |
 | --- | --- | ---: | ---: |
 | CNN | EHT-style | 0.00179 | 0.172° |
 | CNN | U-Net recovery | 0.04471 | 5.996° |
-| Neural forward inversion | EHT-style | 0.00093 | 0.059° |
-| Neural forward inversion | U-Net recovery | 0.01862 | 1.493° |
+| Spline forward inversion | EHT-style | 0.00146 | 0.136° |
+| Spline forward inversion | U-Net recovery | 0.01966 | 2.854° |
+| Whitened neural forward inversion | EHT-style | 0.00093 | 0.059° |
+| Whitened neural forward inversion | U-Net recovery | 0.01862 | 1.493° |
 
-| Compared with paired clean images | Mean PSNR | Mean SSIM |
+| Compared with the paired clean image | Mean PSNR | Mean SSIM |
 | --- | ---: | ---: |
-| EHT-style input | 32.56 dB | 0.92338 |
-| U-Net recovery | 46.90 dB | 0.98856 |
+| EHT-style input | 32.56 dB | 0.9234 |
+| U-Net recovery | 46.91 dB | 0.9886 |
 
-CNN MAE averages absolute errors across images and seeds. Neural forward inversion averages the three parameter estimates per image first, then computes MAE. Each real-source estimate averages the three predictions. PSNR and SSIM use the full frame in scaled intensity units with data range 1. Mean PSNR averages per-image dB scores. The U-Net is scored on image fidelity. The CNN and neural forward inversion are scored on parameter accuracy. Keep the test IDs fixed for paired comparisons and use the training or validation IDs for any tuning.
+The CNN averages errors across images and seeds. The spline makes one prediction per image. The whitened neural benchmark averages the three seed predictions for each image and then computes MAE. The restoration metrics use the saved training intensity scale and data range 1. Mean PSNR averages per-image dB scores.
 
-## 3. Run inference on another batch
+## Run inference
 
-`HandoutModels` accepts a NumPy batch with shape `(N, 64, 64)` and `N >= 1`. Use finite `float32` intensity images prepared on the same grid, orientation, and flux scale as the archive. Add a batch axis to a single image with `image[None]`. Preserve signed pixel values and the original order. The wrapper applies the saved training scale of `0.017853472381830215` internally for the U-Net and CNN. Its `restore()` method returns original intensity units, so its output can be passed directly to either regressor. Neural forward inversion scales the input, crops its central 40 × 40 pixels, pools in 2 × 2 blocks, and projects to 24 PCA scores. Each seed applies its own full residual whitening transform, initializes at the nearest whitened knot, and refines the fit with up to six bounded Gauss–Newton trials using bilinear interpolation. The method returns one spin–inclination estimate per seed.
+Use batches of finite `float32` images shaped `(N, 64, 64)`, with the archive's orientation and intensity units. The U-Net returns images in original intensity units. The spline loads its catalog and caches its search index on first use.
 
 ```python
 import numpy as np
@@ -64,31 +43,30 @@ from regression.benchmark_models import HandoutModels
 
 torch.set_num_threads(1)
 models = HandoutModels()
-with np.load("data/m87_101.npz", allow_pickle=False) as source:
+with np.load("data/m87_101.npz") as source:
     images = source["image"].astype(np.float32)[None]
 
-recovered = models.restore(images)             # (N, 64, 64)
-cnn_by_seed = models.cnn(images)               # (3, N, 2)
-forward_by_seed = models.neural_forward(images)        # (3, N, 2)
-forward_after_recovery = models.neural_forward(recovered)
-print("CNN by seed [spin, inclination_deg]", cnn_by_seed[:, 0])
-print("Neural inversion [spin, inclination_deg]", forward_by_seed.mean(axis=0)[0])
+recovered = models.restore(images)
+print(models.spline_forward(images)[0])      # [spin, inclination_deg]
+print(models.spline_forward(recovered)[0])
+print(models.cnn(images)[:, 0])             # one estimate per CNN seed
 ```
 
-For this M87* example the three-seed neural inversion mean is `[0.975, 9.47]` on the input and `[0.942, 8.35]` after recovery. Sgr A* lands on the catalog's lower inclination bound of 8.11° for all three seeds on both inputs. The observed sources have unknown ground-truth parameters and clean references, so report their outputs as predictions. Add MAE only when independently known parameter labels exist and PSNR/SSIM only when paired clean images exist. For runtime measurements, warm up each model, hold batch size and CPU thread settings fixed, and record hardware. State whether the timed region includes checkpoint loading and catalog loading and index construction.
+On M87* the spline gives (0.924, 9.74°) on the observed image and (0.856, 10.14°) after recovery. For Sgr A* it gives (0.833, 8.11°) and (0.854, 8.11°), respectively. Both Sgr A* estimates land at the catalog's lower inclination bound. The observed sources lack independently known labels and paired clean references.
 
-## Saved outputs
+## Model names and saved identifiers
 
-- The CPU replay on the 94 simulated holdout images saves aggregate scores and per-image arrays. [scores.json](results/handout/scores.json) · [predictions.npz](results/handout/predictions.npz)
-- The archived M87* and Sgr A* predictions give the three-seed means of the CNN and neural forward estimates on both the observed image and the U-Net recovery. Each pair is ordered `[spin, inclination_deg]`. The true labels and clean reference images are unknown, so these outputs are reported as estimates. [Observed predictions](results/handout/observed_predictions.json)
-- The extrapolation study used archived **synthetic EHT-style reconstructions** and fitted its estimators separately on the central and shifted training rectangles. Each CSV records predictions, true targets, and region labels by simulation ID, method, and seed. Each table has 6,664 prediction rows. [Central predictions](results/eht-extrapolation/central/predictions.csv) · [Shifted predictions](results/eht-extrapolation/shifted/predictions.csv) · [Extrapolation runner](regression/eht_extrapolation.py)
-
-## Checkpoint and code reference
-
-| Model | Benchmark configuration | Implementation |
+| Display name | Saved identifier | What the estimator does |
 | --- | --- | --- |
-| U-Net | Restoration-only `restore`, seed 0, 98,185 parameters. Default training used AdamW at 0.001, weight decay 0.0001, batch size 32, 150 maximum epochs, and 30-epoch patience. The saved checkpoint was selected by validation reconstruction loss. | [`autoencoder.py`](regression/autoencoder.py), [`eht_restoration.py`](regression/eht_restoration.py) |
-| CNN | EHT-trained `cnn` with separate spin and inclination heads, seeds 0–2. The checkpoint stores training target means and standard deviations, which `FittedRegressor.predict` uses to return physical units. The recovery input-swap evaluates these same weights. | [`model.py`](regression/model.py), [restoration evaluation](regression/eht_restoration_report.py) |
-| Neural forward inversion | Three random-split MLPs with two 192-unit GELU layers. Each maps spin and inclination to 24 PCA scores. Inference uses the full training-residual covariance per seed and bounded refinement of the whitened mismatch. | [Whitening and search](regression/eht_hybrid_neural.py), [forward MLP](regression/extrapolation_models.py) |
+| **Spline forward inversion** | `thin_plate` (search studies), `spline_forward_*` (handout benchmark) | A thin-plate radial basis spline maps parameters to 24 PCA scores. The random-split catalog has 401 × 401 candidate parameter pairs and uses Euclidean distance after validation selected equal PCA weights. Inference returns the closest catalog point. |
+| **Whitened neural forward inversion** | `neural_forward_*` (handout benchmark), `neural_forward_[012]_whitened.npz` (catalogs) | Three MLPs predict PCA scores. Training-residual whitening defines the metric for bounded local refinement. Available as `HandoutModels.whitened_neural_forward()`. The earlier `HandoutModels.neural_forward()` name is an alias. |
+| **Neural grid search** | `neural_forward` (older search CSVs), `forward_mlp` (earlier comparisons) | An MLP predicts PCA scores and grid search returns the closest template. The extrapolation study also reports bounded and tangent variants. |
 
-The clean-trained CNN and the CNN fitted on U-Net recoveries are separate checkpoints used in supplementary write-up comparisons.
+The paper and handout use **spline inversion** as a short label. The quartic hybrid is a separate earlier estimator.
+
+## Catalog and split provenance
+
+- The [spline catalog](models/handout/thin_plate_catalog.npz) stores grid coordinates, templates, the training PCA projection, feature weights, and the conversion to spin and degrees. The [spline configuration](models/handout/thin_plate_config.json) records file and data hashes, training parameter bounds, and all nine validation scores. The selected random-split smoothing is 0.001. The input pipeline crops the central 40 × 40 pixels and averages 2 × 2 blocks before applying PCA. [Fitting and catalog selection](regression/interpolation_search.py)
+- The 94 random-holdout spline predictions replay exactly against the original EHT-style interpolation run. Each test simulation contributes one archived EHT-style reconstruction. [Random holdout scores](results/handout/scores.json)
+- Each buffered gap withholds an interior range of one parameter. The archived files contain paired CNN and spline predictions on 75 test IDs per split. [Spin gap](results/eht-gap/spin_gap/predictions.csv) · [Inclination gap](results/eht-gap/inclination_gap/predictions.csv)
+- The exterior comparison refits each estimator for each training rectangle. The bounded catalog searches the training rectangle and the extended catalog searches toward physical limits. The paper and handout focus on 64 cases per rectangle at least three simulation grid levels beyond both axes. [Central predictions](results/eht-extrapolation/central/predictions.csv) · [Shifted predictions](results/eht-extrapolation/shifted/predictions.csv) · [Extrapolation runner](regression/eht_extrapolation.py)

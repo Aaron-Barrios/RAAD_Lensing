@@ -11,10 +11,10 @@ from .report import TARGETS
 
 METHODS = {
     "cnn": ("Direct CNN", "#455063"),
-    "thin_plate_bounded": ("Thin plate, bounded", "#8E99A8"),
-    "thin_plate": ("Thin-plate search", "#009E73"),
-    "neural_forward": ("Neural search", "#0072B2"),
-    "neural_tangent": ("Neural search, tangent", "#9B5597"),
+    "thin_plate_bounded": ("Spline inversion (bounded)", "#8E99A8"),
+    "thin_plate": ("Spline inversion (extended)", "#009E73"),
+    "neural_forward": ("Neural grid search (extended)", "#0072B2"),
+    "neural_tangent": ("Neural grid search (tangent)", "#9B5597"),
 }
 
 

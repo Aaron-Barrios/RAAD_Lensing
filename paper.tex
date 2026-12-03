@@ -12,6 +12,8 @@
 	urlcolor   = magenta!70!black
 	}
 \usepackage{graphicx}
+\newcommand{\degree}{^{\circ}}
+\input{results/handout/summary.tex}
 
 
 \newcommand{\s}{\text{ }}
@@ -30,7 +32,16 @@
 %----------------------------------------------------------------------
 
 \begin{abstract}
-	Blah
+We estimate black hole spin and inclination from simulated Event Horizon
+Telescope reconstructions using a direct convolutional neural network and
+a thin-plate spline that predicts image features from the two parameters.
+For each input image, the spline estimator returns the parameter pair of
+the closest predicted template. On 94 held-out simulations, it reaches
+mean absolute errors of \forwardEhtSpin{} in spin and
+\forwardEhtInclination{} in inclination. A U-Net improves image fidelity
+while increasing parameter errors for both fixed estimators. Separate
+buffered-gap and extrapolation tests probe sensitivity to the training
+coverage. We also report exploratory estimates for M87* and Sgr~A*.
 \end{abstract}
 
 
@@ -72,29 +83,25 @@ plus noise, as a simple idealization, and a simulated 2017 EHT observation
 followed by RML reconstruction with \texttt{ehtim} \cite{Chael2016, Chael2018},
 which is our main test case.
 
-On the EHT-style images we compare two estimators of $(a,i)$: a convolutional
-neural network (CNN) with separate spin and inclination heads, and neural
-forward inversion with residual whitening. It starts from the closest match
-in a feature catalog and refines the parameters between grid points. We also train a U-Net \cite{Ronneberger2015} to recover
-the clean image. We score restoration with PSNR and SSIM and parameter
-estimation with mean absolute error (MAE) on 94 held-out test images, and we
-apply the models to archived EHT reconstructions of M87* and Sgr~A*.
+On EHT-style images we compare a convolutional neural network (CNN) with
+separate spin and inclination heads and spline forward inversion. The
+spline maps parameters to image features. At inference we return the
+parameters of the closest template in a precomputed feature catalog. We
+also train a U-Net \cite{Ronneberger2015} to recover the clean image. We
+measure restoration with PSNR and SSIM and parameter estimation with mean
+absolute error (MAE). The main comparison uses 94 held-out simulations. We
+also apply the models to archived EHT reconstructions of M87* and Sgr~A*.
 
-Our main findings are as follows. First, inside the training grid both
-estimators recover the parameters very accurately: on the test set the CNN
-reaches an MAE of 0.0018 in spin and $0.17^\circ$ in inclination, and the
-residual-whitened neural inversion reaches 0.00093 and $0.059^\circ$. Second, the U-Net raises the mean PSNR from 32.6
-to 46.9~dB and the SSIM from 0.923 to 0.989, but an estimator trained on
-EHT-style images does worse on the recovered images (for the CNN, 0.045 in spin
-and $6.0^\circ$ in inclination). A CNN trained on recovered images instead
-reaches 0.0027 and $0.26^\circ$, so restoration shifts the input distribution
-and does not discard the parameter information. Third, on synthetic EHT-style images far outside both axes of the
-central and shifted training rectangles, the direct CNN's inclination MAE
-was $11.70^\circ$ and $12.78^\circ$. The extended catalog search, fitted on each
-rectangle, reached $3.30^\circ$ and
-$1.85^\circ$, respectively. Finally,
-predictions for the observed sources change substantially with the choice of
-model and input, so we treat them as exploratory.
+On the random holdout the CNN reaches \cnnEhtSpin{} in spin MAE and
+\cnnEhtInclination{} in inclination. The spline reaches \forwardEhtSpin{}
+and \forwardEhtInclination{}. U-Net recovery raises mean PSNR from
+\meanPsnrInput{} to \meanPsnrRecovered~dB and mean SSIM from
+\meanSsimInput{} to \meanSsimRecovered{}, while raising parameter MAE for
+both fixed estimators. Catalogs fitted separately on central and shifted
+training rectangles also yield lower MAE than the corresponding CNNs
+on simulations far outside both training ranges, though absolute errors
+rise substantially. Predictions for observed sources vary with the model
+and input and remain exploratory.
 
 Our setup has important limitations. The training data come from a single
 emission model with fixed emission parameters, and we do not test on images
@@ -106,86 +113,66 @@ separately. The observed sources have no ground truth. Our results are a
 controlled test of learned restoration and parameter estimation, not a forecast
 of performance on real EHT data.
 
-The rest of this paper is organized as follows: Section~2 describes the image
-generation model, Section~3 the degradation pipeline, Section~4 the
-restoration and regression models, Section~5 their training and evaluation,
-and Section~6 the results.
+Section~2 describes image generation, Section~3 describes the degradation
+pipeline, Section~4 details the estimators and recovery model, and
+Section~5 presents the results.
 
 %----------------------------------------------------------------------
 \section{Image Generation}
-The EHT have extensively simulated the regions around Sgr A*/M87* with [ such and such simulations ]. 
-Due to our [ lower computational ability ], we make no attempt at that here. Instead, we opt for an
-analytical model that can capture the key attributes of an image---ring shape, size, [ smth else ], 
-etc.---that depend only/majorly upon key constants like black hole mass $M$ and viewing inclination 
-$\theta_0$. We do this with the model from Gralla, Lupsasca, Maroone, and collaborators [ cite stuff ]. 
+We use the optically thin equatorial model of Gralla, Lupsasca, and
+Marrone (GLM) \cite{GLM2020}, ray-traced with AART \cite{AART2023}.
+The model provides a controlled family of images labeled by spin and
+inclination. The emission prescription is shared across the family.
 
 \subsection{The GLM Model}
-Our GLM model, named after its creators, operates under the following assumptions:
-\begin{itemize}
-	\item The emitting region is confined to the equatorial plane; $\theta = \frac{\pi}{2}$, 
-	$r \ge r_\text{horizon}$
-	\item Any photon passing through the region only gains brightness, 
-	\item The environment is stationary and axisymmetric
-\end{itemize}
-All of these stretch the truth about the observed SMBHs slightly, except for the first one. [ Evidence
-that we believe it is geometrically thick for both SMBHs ]. The [ blah paper ] authors knew this, but 
-for the sake of keeping the model simple, their only change was to include a fudge factor $f$ (defined
-later). With these caveats in mind, we now go the GLM model itself. Henceforth, we set $G = c = M = 1$. 
-
-\par For a spinning (uncharged) black hole, we may write its metric in Boyer--Lindquist coordinates as
-$$ds^2 = -\left(1 - \frac{2r}{\Sigma}\right)dt^2 - \frac{4ar \sin^2 \theta}{\Sigma}\,dt\,d\phi +
-	\frac{\Sigma}{\Delta}dr^2 + \Sigma d\theta^2 + 
-	\left(r^2 + a^2 + \frac{2a^2 r \sin^2 \theta}{\Sigma}\right)\sin^2 \theta d\phi^2,$$
-where 
-	$$\Sigma = r^2 + a^2 \cos^2\theta,\s\s \Delta = r^2 - 2r + a^2,$$
-the inner/outer horizons are $r_\pm = 1 \pm \sqrt{1 - a^2}$, and $a \in [-1, 1]$ is the spin of the
-black hole. 
-
-\par Hence, our emission profile\footnote{Normally in units of [ blah ], aka [ brightness? ]} is
-	$$I_\emit(r; \gamma, \mu, \sigma) = \frac{1}{\sqrt{(r-\mu)^2 + \sigma^2}}
-	\exp\left\{-\frac{1}{2}\left[\gamma + \sinh^{-1}\left(\frac{r-\mu}{\sigma}\right)\right]^2\right\},$$
-with the parameters $\gamma, \mu, \sigma$ setting the asymmetry, location, and width of the profile. 
+The stationary, axisymmetric emitter lies in the equatorial plane outside
+the event horizon. In units \(G=c=M=1\), the Kerr metric in
+Boyer--Lindquist coordinates is
+\[
+\begin{aligned}
+ ds^2={}&-\left(1-\frac{2r}{\Sigma}\right)dt^2
+ -\frac{4ar\sin^2\theta}{\Sigma}\,dt\,d\phi + \frac{\Sigma}{\Delta}dr^2
+ +\Sigma\,d\theta^2\\
+ &+\left(r^2+a^2+\frac{2a^2r\sin^2\theta}{\Sigma}\right)\sin^2\theta\,d\phi^2,
+ \qquad \Sigma=r^2+a^2\cos^2\theta,\quad\Delta=r^2-2r+a^2.
+\end{aligned}
+\]
+The outer and inner horizons are \(r_\pm=1\pm\sqrt{1-a^2}\).
+The radial emission profile is
+\[
+ I_{\mathrm{em}}(r;\gamma,\mu,\sigma)=
+ \frac{\exp\!\left[-\tfrac12\left(\gamma+
+     \sinh^{-1}((r-\mu)/\sigma)\right)^2\right]}
+      {\sqrt{(r-\mu)^2+\sigma^2}}.
+\]
+We take \(\gamma=-3/2\), \(\mu=r_-\), and \(\sigma=1/2\).
 
 \begin{figure}[h]
-	\centering
-	\includegraphics[width=0.7\textwidth]{figures/emission_profile.pdf}
-	\caption{Emission profile $I_\emit(r)$ for three choices of parameters at spin $a = 0.9$.
-	Solid/dashed vertical lines mark the (outer) event horizon $r_+$/ISCO.}
-	\label{fig:emission_profile}
+ \centering
+ \includegraphics[width=0.7\textwidth]{figures/emission_profile.pdf}
+ \caption{Emission profile \(I_{\mathrm{em}}(r)\) for three choices of
+ parameters at spin \(a=0.9\). Solid and dashed vertical lines mark the
+ outer event horizon and the innermost stable circular orbit.}
+ \label{fig:emission_profile}
 \end{figure}
 
-\par Any object moving at a velocity close to the speed of light $v \lesssim c$ will have its observed 
-emission changed according to relativistic doppler beaming. Namely, its percieved frequency $\nu_\obs$
-and brightness $I_\obs$ will be increased by a power of the redshift factor $g$,
-	$$I_\obs = g^p I_\emit,\s\s \nu_\obs = g \nu_\emit,$$
-where $p = blah$ for [ blah ] and $bleh$ for [ bleh ]. However, a light ray may travel through the 
-disk a number of times $n$---which is why we sum the contributions over $n$, in addition to another 
-factor $f_n$. This is our fudge factor mentioned earlier, and [ is able to handle our infinitely--thin
-region by doing blah ]
+\subsection{Ray Tracing}
+AART traces null rays backward from a screen at inclination \(i\) to
+their equatorial crossings. For each crossing outside the horizon,
+it evaluates the radial emission profile and the frequency shift
+\(g=\nu_{\mathrm{obs}}/\nu_{\mathrm{em}}\). Invariance of
+\(I_\nu/\nu^3\) gives a factor \(g^3\) for the flat local spectrum
+used in our 230~GHz images. The first three image orders are combined
+as \(I_0+f(I_1+I_2)\), with \(f=1.5\) the relative weight for
+the two higher-order contributions.
 
-\subsection{Ray tracing}
-\par Of course, all of this would be moot without some sort of way to calculate where the light was 
-crossing (our $r_n$). That is why we use [ acronym here ] AART: a ray tracing code developed by 
-the same aforementioned authors. We first start with our `camera' placed at an inclination angle 
-$\theta_0$ (relative to the spin axis), with a field of view $\fov$, and [ \# of pixels per blah ].
-Then for each pixel, we have a light ray traced with the 
-
-calculates how the photons should evolve in Kerr spacetime. The procedure is outlined below.
-
-\begin{itemize}
-	\item Start with 
-	\item 
-\end{itemize}
-
-
-
-In this paper, we take the values given by their best fit to Sgr A*/M87*; namely, $\gamma = -3/2$,
-$\mu=r_-$, $\sigma=1/2$, and $f= 1.5$. 
-
-
-\subsection{Application of GLM}
-Blah
-
+\subsection{Simulation Grid}
+We take 25 equally spaced values in \(a^3\) and 25 in \(\cos i\),
+each from 0.01 to 0.99. The saved images are downsampled to
+\(64\times64\) over the same field of view. Every parameter pair has
+one simulation ID that follows it through the clean, Gaussian-degraded,
+and EHT-style versions. The uneven spacing in \(a\) and \(i\)
+motivates reporting the gap and exterior splits by grid level.
 
 %----------------------------------------------------------------------
 \section{Image Blurring}
@@ -599,157 +586,138 @@ Refine and save: We lightly blur the fit to initialize the next round. After the
 
 
 %----------------------------------------------------------------------
-\section{Regression Models}
+\section{Regression and Image Recovery}
 
-\subsection{Neural Forward Inversion}
+\subsection{Direct CNN and U-Net}
+The direct CNN takes an EHT-style image and predicts spin and inclination.
+Three convolution stages use 16, 32, and 64 output channels, respectively,
+and reduce spatial dimensions by average pooling. Two prediction heads
+read the shared features. We standardize each parameter with its training
+mean and standard deviation, train with the mean squared error over the
+two standardized targets, and select a checkpoint by validation loss.
+We fit three CNNs with different seeds and average their absolute errors
+when reporting MAE. For an observed image we report the mean of their
+three parameter estimates.
 
-\subsubsection{Image features and PCA}
-A training example provides a known parameter pair \((a_j,i_j)\) and a synthetic EHT-style image \(I_j\). Image processing produces a target vector \(z_j\) of 24 features. The network learns the direction \((a_j,i_j)\longrightarrow z_j\). At inference, we start with an image and search for the parameter pair whose predicted features are closest.
+For image recovery, a separate U-Net maps the same EHT-style inputs to
+their paired clean images. It uses skip connections at three spatial
+scales and is selected on validation reconstruction loss. The CNN and
+U-Net use the median peak intensity of the clean training images as a
+fixed input scale. We score restoration with the mean per-image PSNR
+and SSIM in these scaled units, with data range one.
 
-\paragraph{Scale, crop, and pool.}
-Use the saved intensity scale \(s_I=0.0178534724\), the median peak intensity of the clean training images. Take rows and columns 12 through 51, using zero-based indices, and average each nonoverlapping \(2\times2\) block. For \(p,q\in\{0,\ldots,19\}\),
+\subsection{Spline Forward Inversion}
+
+\paragraph{Feature extraction.}
+Let \(I_j\) be an EHT-style simulation with known parameters
+\(y_j=(a_j,i_j)\). Scale its intensities by the median clean training
+peak, crop the central \(40\times40\) pixels, and average each
+nonoverlapping \(2\times2\) block. Flatten the result to \(x_j\in
+\mathbb R^{400}\). With the training mean \(\mu_x\) and the 24 leading
+principal directions \(V\), the feature vector is
 \[
- P_j[p,q]=\frac{1}{4s_I}\sum_{r=0}^{1}\sum_{t=0}^{1}
- I_j[12+2p+r,\,12+2q+t].
+ z_j=V^\top(x_j-\mu_x).
 \]
-The crop is \(40\times40\), the pooled image is \(20\times20\), and its flattened vector \(x_j\) has 400 entries. These block averages are the input to PCA.
+The PCA mean and basis are fitted only on training reconstructions.
+The same transform encodes the validation, test, recovered, and observed
+images. The random split contains 437 training, 94 validation, and
+94 test simulation IDs.
 
-\paragraph{Fit PCA on the training images.}
-With \(N=437\), form the mean and centered data matrix
+\paragraph{The forward map.}
+For each coordinate in \(y_j\), let \(\ell\) and \(d\) be its training
+minimum and span. Write \(u_j=(y_j-\ell)\oslash d\) with componentwise
+division. The thin-plate spline maps normalized parameters \(u\) to the
+24-dimensional feature space,
 \[
- \mu_x=\frac{1}{N}\sum_{j=1}^{N}x_j,\qquad
- X=\begin{bmatrix}
- (x_1-\mu_x)^\top\\[-1mm]\vdots\\(x_N-\mu_x)^\top
- \end{bmatrix}\in\mathbb R^{437\times400}.
+  g(u)=b+B u+\sum_{j=1}^{N} w_j\phi(\lVert u-u_j\rVert_2),
+  \qquad \phi(r)=r^2\log r,\quad\phi(0)=0 .
 \]
-Let \(V\in\mathbb R^{400\times24}\) contain the eigenvectors of \(X^\top X\) with the 24 largest eigenvalues. Then
+For \(K_{jk}=\phi(\lVert u_j-u_k\rVert_2)\), \(P_j=(1,u_{j1},u_{j2})\),
+and the matrix of scores \(Z\), the coefficients solve
+\((K+\lambda I)W+PA=Z\) and \(P^\top W=0\). The value \(\lambda\)
+controls how closely the fit follows training features. Each fit uses one
+smoothing value for all output coordinates.
+
+\paragraph{Catalog search and validation.}
+On the random split we evaluate \(g\) once on a \(401\times401\)
+uniform lattice over the training rectangle. For query features \(z\),
+we return the lattice point that minimizes the weighted Euclidean
+distance
 \[
- z_j=V^\top(x_j-\mu_x)\in\mathbb R^{24}.
+  \lVert D_p(g(u)-z)\rVert_2,\qquad
+  D_p=\operatorname{diag}\bigl(\max(\sigma_k,10^{-12})^{-p}\bigr),
 \]
-A score measures how strongly a pooled image contains a particular pattern of variation in the training set. Every validation, test, recovered, or observed image uses the same saved \(s_I,\mu_x,V\).
+where \(\sigma_k\) is the training standard deviation of PCA component
+\(k\). The catalog is indexed for nearest-neighbor search. We choose
+\(\lambda\in\{10^{-7},10^{-5},10^{-3}\}\) and \(p\in\{0,0.25,0.50\}\)
+by minimizing the sum of the validation MAEs divided by their respective
+training spans. The selected setting has \(\lambda=10^{-3}\) and \(p=0\).
+The returned point is converted back to spin and degrees and is bounded
+by the catalog. Each input receives one deterministic estimate.
 
-\subsubsection{Normalize and train the forward map}
-\paragraph{Physical parameters and feature targets.}
-Write \(y=(a,i)^\top\), with \(i\) in degrees. Let \(\ell\) be the pair of training minima and \(d\) the pair of training spans. Coordinate arithmetic is elementwise. The catalog uses \(u\), and the network receives \(v\):
-\[
- u=\frac{y-\ell}{d},\qquad v=2u-1.
-\]
-Define the 24-component mean \(\mu_z\) and a single root-mean-square scale \(s_z\):
-\[
- \mu_z=\frac1N\sum_jz_j,\qquad
- s_z=\sqrt{\frac1{24N}\sum_j\|z_j-\mu_z\|_2^2},\qquad
- t_j=\frac{z_j-\mu_z}{s_z}.
-\]
-A shared scalar preserves the relative scales of the PCA components during training.
+\section{Results}
 
-\paragraph{Architecture and loss.}
-The selected MLP is \(2\to192\to192\to24\), with 42,264 trainable parameters including biases:
-\[
- \begin{aligned}
- h_1&=\operatorname{GELU}(W_1v+b_1),\\
- h_2&=\operatorname{GELU}(W_2h_1+b_2),\\
- g_\theta(v)&=W_3h_2+b_3 .
- \end{aligned}
-\]
-Here \(\operatorname{GELU}(x)=x\Phi(x)\), with \(\Phi\) the standard normal CDF. The linear output permits signed coefficients. Returning to PCA units gives \(F_\theta(u)=\mu_z+s_zg_\theta(2u-1)\). The same loss can be written in either set of units:
-\[
- \begin{aligned}
- \mathcal L(\theta)
- &=\frac{1}{24N}\sum_j\|g_\theta(v_j)-t_j\|_2^2\\
- &=\frac{1}{24Ns_z^2}\sum_j\|F_\theta(u_j)-z_j\|_2^2.
- \end{aligned}
-\]
-Every AdamW update uses all 437 pairs, with learning rate \(0.002\) and weight decay \(10^{-4}\). Each training pair anchors the learned feature map at one point. Between those points the network evaluates its learned dependence on both parameters.
+\paragraph{Random holdout and input swap.}
+Table~\ref{tab:recovery-regression} uses the same 94 test simulations
+throughout. The spline's paired MAE improvement over the CNN has
+nominal 95\% bootstrap intervals of \pairedSpin{} in spin and
+\pairedInclination{} in inclination, resampling test IDs conditional
+on the fitted models. Both parameter estimators were fitted on
+EHT-style images. Passing a U-Net recovery to the fixed estimators
+raises errors for both, even though mean PSNR and SSIM improve.
 
-\subsubsection{Select each seed by validation inversion}
-\paragraph{One split, three initializations.}
-Split seed 2026 assigns 437 simulations to training, 94 to validation, and 94 to test. Network seeds \(s=0,1,2\) generate separate PyTorch weight initializations on that same split. They share all images, the PCA projection, target scaling, and the candidate grid. Full-batch updates use every training pair on every step.
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{llrr}
+  \toprule
+  Estimator & Input & Spin MAE & Inclination MAE \\
+  \midrule
+  CNN & EHT-style & \cnnEhtSpin & \cnnEhtInclination \\
+  CNN & U-Net recovery & \cnnRecoveredSpin & \cnnRecoveredInclination \\
+  Spline forward inversion & EHT-style & \forwardEhtSpin & \forwardEhtInclination \\
+  Spline forward inversion & U-Net recovery & \forwardRecoveredSpin & \forwardRecoveredInclination \\
+  \bottomrule
+  \end{tabular}
+  \caption{Held-out parameter accuracy before and after recovery.}
+  \label{tab:recovery-regression}
+\end{table}
 
-\paragraph{Select on parameter recovery.}
-For each seed, try widths 96 and 192, checkpoints at 800, 1,600, 3,200, and 6,400 updates, and distance powers \(p\in\{0,0.25,0.5\}\). Each of the 24 combinations is evaluated by inverting the 94 validation images. The selected triple minimizes
-\[
- \mathcal V=\frac{1}{94}\sum_{j=1}^{94}
-  \bigl(|\hat u_{a,j}-u_{a,j}|+|\hat u_{i,j}-u_{i,j}|\bigr).
-\]
-Each term is a fraction of its parameter's training span. Feature MSE fits the network, and this validation criterion measures how well the fitted map distinguishes parameter pairs when inverted. The test split is reserved for the final comparison. The last column scores each whitened inversion separately. The main results score the three-seed mean.
+\paragraph{Buffered gaps and exterior tests.}
+The gap experiments withhold three consecutive test levels in one
+parameter and exclude the adjacent levels on either side from fitting.
+Validation uses a second buffered band. For true extrapolation, we fit
+on two training rectangles and evaluate cases at least three simulation
+grid levels beyond the rectangle along both axes. Each split uses its
+own fitted models and validation choices. The two exterior runs allow
+the spline catalog to extend toward \(0\leq a\leq1\) and
+\(0\degree\leq i\leq90\degree\). Table~\ref{tab:spline-stress}
+shows the error increase outside the sampled domain. These tests share
+the same simulator and archived observation protocol as the random split.
 
-\begin{center}
-\begin{tabular}{@{}rrrrrr@{}}
-\toprule
-Seed & Width & Updates & \(p\) & Val. score & Whitened test spin / incl. MAE \\
-\midrule
-0 & 192 & 6,400 & 0 & 0.003366 & \(0.001087 / 0.0618^\circ\) \\
-1 & 192 & 6,400 & 0 & 0.003523 & \(0.000918 / 0.0600^\circ\) \\
-2 & 192 & 6,400 & 0.25 & 0.003554 & \(0.000989 / 0.0609^\circ\) \\
-\bottomrule
-\end{tabular}
-\end{center}
+\begin{table}[htbp]
+  \centering
+  \begin{tabular}{lrrrrr}
+  \toprule
+  & & \multicolumn{2}{c}{CNN} & \multicolumn{2}{c}{Spline inversion}\\
+  \cmidrule(lr){3-4}\cmidrule(lr){5-6}
+  Test panel & Images & Spin & Inclination & Spin & Inclination\\
+  \midrule
+  \stressrows
+  \bottomrule
+  \end{tabular}
+  \caption{MAE for the buffered gaps and far exterior cases.}
+  \label{tab:spline-stress}
+\end{table}
 
-\subsubsection{Build and select the forward catalogs}
-\paragraph{Build the catalog once.}
-For each selected seed, evaluate \(F_s\) on
-\[
- \mathcal G=\{(m/400,n/400):m,n=0,\ldots,400\}.
-\]
-The resulting \(401\times401=160{,}801\) feature vectors are cached. The random-split grid spans spin \(0.21544\)--\(0.99666\) and inclination \(8.1096^\circ\)--\(89.4270^\circ\). This is a grid in physical parameters after scaling back by the training spans.
-
-\paragraph{Distance used for catalog selection.}
-For each candidate fit, let \(\sigma_k\) be the population standard deviation of training PCA component \(k\) and set \(w_k(p)=\max(\sigma_k,10^{-12})^{-p}\). Given a validation image with measured features \(z_\ast\), the catalog search evaluates
-\[
- \hat u_{\rm cat}=\underset{u\in\mathcal G}{\arg\min}
-   \sum_{k=1}^{24}\left[w_k(p)\bigl(z_{\ast,k}-F_k(u)\bigr)\right]^2.
-\]
-For \(p=0\) this is ordinary Euclidean distance in PCA space. Positive \(p\) gives lower-variance components greater relative weight. This search selects the forward nets and produces the parent catalogs. The three selected values of \(p\) belong to that validation procedure.
-
-\subsubsection{Residual Whitening and Inversion}
-The final estimator reuses the three selected forward maps. Each seed fits its own full \(24\times24\) transform to the errors its map makes on the same 437 training images. PCA defines the feature coordinates, the MLP predicts those coordinates, and the residual covariance defines the inference distance.
-
-\paragraph{Measure and correct training residuals.}
-For each seed, keep every other catalog knot and the endpoints. On the random-split grid this leaves \(201\times201\) knots. Let \(\widetilde F_s(u)\) be the bilinear interpolant on those knots. For the training pairs, compute
-\[
- \begin{aligned}
- r_{s,j}&=z_j-\widetilde F_s(u_j),&
- \bar r_s&=\frac1N\sum_j r_{s,j},\\
- C_s&=\frac1{N-1}\sum_j(r_{s,j}-\bar r_s)(r_{s,j}-\bar r_s)^\top
-    =Q_s\operatorname{diag}(\lambda_s)Q_s^\top .
- \end{aligned}
-\]
-Center the predicted features at \(\widetilde F_s(u)+\bar r_s\). For the covariance eigenvalues, use \(b_k=\max(\lambda_{s,k},0)+0.05\,\overline{\lambda_s}+10^{-15}\). With \(W_s=Q_s\operatorname{diag}(b_k^{-1/2})\), the squared mismatch is
-\[
- D_s(u)=\bigl\|W_s^\top[z_\ast-\widetilde F_s(u)-\bar r_s]\bigr\|_2^2.
-\]
-The residual covariance captures correlations between prediction errors. The variance floor limits the influence of directions with tiny estimated error variance.
-
-\paragraph{Nearest knot and continuous refinement.}
-Start at the nearest whitened knot. Let \(e(u)\) be the whitened predicted features minus the whitened query, and estimate its Jacobian \(J\) by finite differences with \(10^{-4}\) offsets clipped to the grid bounds. The implementation tries six updates of the form
-\[
- u_{\rm trial}=\operatorname{clip}_{\rm grid}\!
-   \left[u-(J^\top J+10^{-8}I)^{-1}J^\top e(u)\right].
-\]
-An update is accepted only when the mismatch decreases. The search is restricted to the catalog's parameter bounds. Within those bounds it can return a point between knots. The only objective is feature mismatch.
-
-\paragraph{Average the three parameter estimates.}
-Convert each refined coordinate \(\hat u_s\) back to spin and degrees with \(\hat y_s=\ell+d\odot\hat u_s\), where \(\odot\) denotes elementwise multiplication. For an individual image, report \(\bar y=(\hat y_0+\hat y_1+\hat y_2)/3\). On the test set \(T\), score that mean prediction separately for each target \(q\):
-\[
- \operatorname{MAE}_{q}=\frac{1}{|T|}
-    \sum_{j\in T}\left|\frac{\hat y_{j0,q}+\hat y_{j1,q}+\hat y_{j2,q}}{3}-y_{j,q}\right|.
-\]
-
-%----------------------------------------------------------------------
-\section{CNN Evaluation} %on training data
-
-
-%----------------------------------------------------------------------
-\section{Results} %on testing data
-
-On the 94 random-holdout simulations, replacing the EHT-style input with its
-U-Net recovery increases the fixed forward model's MAE from 0.00093 to 0.01865
-in spin and from $0.059^\circ$ to $1.503^\circ$ in inclination. On the
-archived real EHT images, the neural search estimates $(a,i)=(0.975,9.47^\circ)$
-for M87* and $(0.935,8.11^\circ)$ for Sgr~A*. The latter inclination reaches
-the lower edge of the search grid. These observed-source outputs are estimates
-from the simulation-trained model.
-
+\paragraph{Observed EHT images.}
+Using the archived orientations, the spline estimates \forwardMseven{}
+for M87* and \forwardSgra{} for Sgr~A*. Applying it to the U-Net outputs
+gives \forwardMsevenRecovered{} and \forwardSgraRecovered{}, respectively.
+In both views, Sgr~A* lands at the lower inclination bound of
+\(8.11\degree\). This is the best match available on the bounded
+catalog. The real sources have unknown true parameters and lack a paired
+clean reference, so these outputs provide neither a parameter accuracy
+measurement nor a restoration validation.
 
 %----------------------------------------------------------------------
 \bibliographystyle{unsrt}

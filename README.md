@@ -1,7 +1,9 @@
 # RAAD_Lensing
 
 We restore blurred black hole images with a U-Net and estimate spin $a$ and inclination $i$
-with a two-head CNN and residual-whitened neural forward inversion. We use synthetic images of
+with a two-head CNN and spline forward inversion. The spline learns how image features vary
+with spin and inclination. We estimate those parameters by matching an input image's features
+to a catalog of spline predictions. We use synthetic images of
 a lensed, optically thin accretion disk (the Gralla–Lupsasca–Marrone model, ray-traced with AART),
 degraded by Gaussian blur plus noise or by simulated Event Horizon Telescope observations and reconstruction.
 
@@ -24,7 +26,7 @@ Class project for Phys 5080 by Aaron Barrios, Rafael Coca Salazar, Deniz Sarman,
 | `Deniz/simple/` | Gaussian blur and noise scripts, training manifest, and PyTorch data loaders |
 | `Blurring/` | Write-up of the image-blurring section (`main.tex`, `Blurring.pdf`) |
 | `data/` | The training dataset and the two real EHT images (see below) |
-| `regression/`, `models/handout/` | Network training and benchmark code, and the trained models |
+| `regression/`, `models/handout/` | Model fitting, benchmark code, checkpoints, and forward catalogs |
 | `README_models.md` | How to run the trained models and the benchmark |
 | `results/` | Saved benchmark scores, predictions, and extrapolation-study outputs |
 | `report/`, `figures/handout/` | Experiment figures for the paper and presentation |

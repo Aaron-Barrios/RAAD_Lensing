@@ -1,9 +1,8 @@
 # Scoring the benchmark outputs
 
-`score_models.py` turns the published benchmark outputs into one scorecard: parameter accuracy
-(MAE, R², skill score, tail errors, bootstrap intervals), image fidelity (PSNR, SSIM),
-extrapolation scores for the central and shifted training rectangles, and a consistency check
-of the M87\* and Sgr A\* predictions against published values.
+`score_models.py` summarizes parameter accuracy for the CNN and spline inversion, image fidelity
+before and after U-Net recovery, and the central and shifted extrapolation studies. It also
+tabulates the observed estimates alongside comparisons with published values.
 
 ## Requirements
 
@@ -21,19 +20,19 @@ pip install numpy scipy pandas
 | `<path>/scores.json` | Reference MAE, PSNR and SSIM from the benchmark run |
 | `<central-folder>/predictions.csv` | Extrapolation predictions, central training rectangle, EHT-style inputs |
 | `<shifted-folder>/predictions.csv` | Extrapolation predictions, shifted training rectangle, EHT-style inputs |
-| `<path>/observed_predictions.json` | CNN and hybrid estimates for M87\* and Sgr A\* |
+| `results/handout/observed_predictions.json` | Observed and recovered inputs for M87\* and Sgr A\* |
 
 ## Run
 
-From the repository root (replace the paths with the real locations):
+From the repository root, pass the published benchmark and extrapolation files.
 
 ```
 python scoring/score_models.py \
-  --predictions <path>/predictions.npz \
-  --scores <path>/scores.json \
-  --extrapolation <central-folder>/predictions.csv \
-  --extrapolation-shifted <shifted-folder>/predictions.csv \
-  --observed <path>/observed_predictions.json \
+  --predictions results/handout/predictions.npz \
+  --scores results/handout/scores.json \
+  --extrapolation results/eht-extrapolation/central/predictions.csv \
+  --extrapolation-shifted results/eht-extrapolation/shifted/predictions.csv \
+  --observed results/handout/observed_predictions.json \
   --out scoring/results
 ```
 
@@ -69,9 +68,12 @@ All on the 94 held-out test simulations unless stated.
 - Bootstrap intervals treat test images as independent. Neighboring grid points are correlated.
 - Inside the grid, test images lie between training images, so these scores measure
   interpolation. The extrapolation tables are the separate test of generalization.
-- The extrapolation files contain the CNN and several forward-model search methods
-  (`thin_plate`, `neural_forward`, `neural_tangent` and their bounded variants). The final
-  quartic hybrid is not one of the methods in those files.
+- `spline_forward_*` identifies the spline in the random-holdout replay. `thin_plate` identifies
+  its extended-search variant in the extrapolation files. Those files label the older neural
+  grid searches `neural_forward`, `neural_tangent`, and `neural_forward_bounded`.
+- The scorer can read earlier holdout archives if they are paired with their matching aggregate
+  scores and observed predictions. Their `neural_forward_*` arrays represent whitened neural
+  forward inversion, and their `hybrid_*` arrays represent the quartic hybrid.
 
 ## AI acknowledgment
 

@@ -118,7 +118,7 @@ def run_rectangle(dataset, name, out, original, device):
     train_features = encode(train_images)
     flat_train = np.tile(train_y, (len(train_specs), 1))
     for seed in SEEDS:
-        print(f"{name} seed {seed}: feature MLP and neural forward search", flush=True)
+        print(f"{name} seed {seed}: feature MLP and neural grid search", flush=True)
         with _deterministic_algorithms(device):
             inverse, best, loss, state = feature_inverse(train_features, normalize(flat_train), val_features,
                                                         normalize(flat_val), seed, device)

@@ -28,6 +28,7 @@ eht_real/
 
 # Published model catalogs and benchmark predictions
 !/models/handout/neural_forward_[012]_whitened.npz
+!/models/handout/thin_plate_catalog.npz
 !/results/handout/predictions.npz
 
 # Python bytecode
