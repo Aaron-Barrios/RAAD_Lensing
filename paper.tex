@@ -719,6 +719,37 @@ catalog. The real sources have unknown true parameters and lack a paired
 clean reference, so these outputs provide neither a parameter accuracy
 measurement nor a restoration validation.
 
+
+%----------------------------------------------------------------------
+\subsection{Image fidelity metrics}
+We score the U-Net against the clean image of the same simulation with two standard
+measures \cite{Wang2004}. Both are computed on intensities divided by the median peak of
+the clean training images, so the nominal data range is $L=1$.
+
+The peak signal-to-noise ratio expresses the mean squared error over the $P=64^2$ pixels
+on a decibel scale,
+\begin{equation}
+  \mathrm{PSNR}(C,V)=10\log_{10}\frac{L^{2}}{\max[\mathrm{MSE}(C,V),\,10^{-20}]},\qquad
+  \mathrm{MSE}(C,V)=\frac{1}{P}\sum_{p=1}^{P}(C_p-V_p)^{2},
+\end{equation}
+where $C$ is the clean reference and $V$ the image being scored. Ten decibels correspond
+to a tenfold reduction in squared error. We average the per-image values.
+
+The structural similarity index compares local brightness, contrast and structure,
+\begin{equation}
+  \mathrm{SSIM}(C,V)=\frac{1}{|\mathcal{P}|}\sum_{p\in\mathcal{P}}
+  \frac{(2\mu_C\mu_V+c_1)(2\sigma_{CV}+c_2)}{(\mu_C^{2}+\mu_V^{2}+c_1)(\sigma_C^{2}+\sigma_V^{2}+c_2)},
+\end{equation}
+with local means, variances and covariance computed in an $11\times11$ Gaussian window
+($\sigma=1.5$ pixels) centered on each of the $54\times54$ interior pixels $\mathcal{P}$,
+and $c_1=(0.01L)^2$, $c_2=(0.03L)^2$. SSIM equals 1 for identical images.
+
+Both scores are dominated by the dark background. PSNR uses a fixed scale rather than
+normalizing each image by its own brightness, so brighter images score lower for the same
+relative error, and SSIM equals 1 wherever both images are empty. Neither measures whether
+the ring size and brightness asymmetry that carry the spin and inclination are preserved,
+so we also compare image fidelity with parameter error (Section~\ref{sec:results}).
+
 %----------------------------------------------------------------------
 \bibliographystyle{unsrt}
 \bibliography{references}
