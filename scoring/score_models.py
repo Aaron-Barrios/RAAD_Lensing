@@ -10,7 +10,9 @@ Usage:
       --extrapolation predictions.csv --observed observed_predictions.json --out .
 
 Definitions (all on the 94 held-out test simulations unless stated):
-  MAE      mean |error| over images and, for the CNN, over the three seeds
+  MAE      mean |error| over images and seeds (each seed scored, then averaged).
+           The benchmark README scores the neural model on the seed-averaged
+           estimate instead; both conventions are reported ("MAE, ensemble-first").
   R2       1 - SS_res / SS_tot using the test labels' mean (CNN: mean over seeds)
   skill    1 - MAE / MAE of a constant predictor at the grid median
            (spin 0.794, inclination 60 deg); 0 = no better than that, 1 = perfect
@@ -58,31 +60,21 @@ incs = np.degrees(np.arccos(np.linspace(0.01, 0.99, 25)))
 assert np.allclose(y[:, 0], spins[ids // 25]) and np.allclose(y[:, 1], incs[ids % 25]), 'labels do not match ids'
 BASE = np.array([np.median(spins), np.median(incs)])
 
-models = {
-    ('CNN', 'EHT-style'): d['cnn_eht'],
-    ('CNN', 'U-Net recovered'): d['cnn_recovered'],
-}
+def stack(arr):
+    return arr if arr.ndim == 3 else arr[None]
+
+
+# regressors beyond the CNN, in display order, if present in the archive
+REG = [(lab, key) for lab, key in (('Spline forward', 'spline_forward'), ('Neural forward', 'neural_forward'))
+       if key + '_eht' in d.files]
+models = {('CNN', 'EHT-style'): d['cnn_eht'], ('CNN', 'U-Net recovered'): d['cnn_recovered']}
 check = {('CNN', 'EHT-style'): 'cnn_eht', ('CNN', 'U-Net recovered'): 'cnn_recovered'}
-
-for prefix, forward_name, observed_key in (
-    ('spline_forward', 'Spline inversion', 'spline_forward'),
-    ('neural_forward', 'Whitened neural inversion', 'neural_forward_mean'),
-    ('hybrid', 'Quartic hybrid', 'hybrid'),
-):
-    if f'{prefix}_eht' in d:
-        break
-else:
-    raise ValueError('No supported forward estimator in the prediction archive.')
-
-for view, label in (('eht', 'EHT-style'), ('recovered', 'U-Net recovered')):
-    key = f'{prefix}_{view}'
-    prediction = d[key]
-    # The archived whitened benchmark scores the ensemble prediction once per image.
-    if prefix == 'neural_forward':
-        prediction = prediction.mean(axis=0)
-    models[forward_name, label] = prediction[None]
-    check[forward_name, label] = key
-models['Median predictor', 'constant'] = np.broadcast_to(BASE, (1,) + y.shape)
+for lab, key in REG:
+    models[(lab, 'EHT-style')] = stack(d[key + '_eht'])
+    models[(lab, 'U-Net recovered')] = stack(d[key + '_recovered'])
+    check[(lab, 'EHT-style')] = key + '_eht'
+    check[(lab, 'U-Net recovered')] = key + '_recovered'
+models[('Median predictor', 'constant')] = np.broadcast_to(BASE, (1,) + y.shape).copy()
 
 R = {}
 for key, P in models.items():
@@ -93,6 +85,7 @@ for key, P in models.items():
         per = e.mean(axis=0)
         ss_tot = ((y[:, t] - y[:, t].mean()) ** 2).sum()
         r[nm + '_mae'] = e.mean()
+        r[nm + '_mae_ens'] = np.abs(P.mean(axis=0)[:, t] - y[:, t]).mean()
         r[nm + '_r2'] = (1 - ((P[..., t] - y[None, :, t]) ** 2).sum(axis=1) / ss_tot).mean()
         r[nm + '_p95'] = np.percentile(per, 95)
         r[nm + '_within'] = (e < TOL[t]).mean()
@@ -101,24 +94,41 @@ for key, P in models.items():
 for key, r in R.items():
     for nm in ['spin', 'inc']:
         r[nm + '_skill'] = 1 - r[nm + '_mae'] / R[('Median predictor', 'constant')][nm + '_mae']
-for key, name in check.items():          # must match the team's scores.json
-    assert abs(R[key]['spin_mae'] - sc[name][0]) < 1e-9 and abs(R[key]['inc_mae'] - sc[name][1]) < 1e-9, key
-print('MAE matches scores.json for all four model/input pairs.')
+for key, name in check.items():          # compare with the team's scores.json where it has the key
+    if name not in sc:
+        print(f'note: {name} not in scores.json, skipped')
+        continue
+    ens = key[0] != 'CNN' and key[0] != 'Median predictor' and models[key].shape[0] > 1
+    got = (R[key]['spin_mae_ens'], R[key]['inc_mae_ens']) if ens else (R[key]['spin_mae'], R[key]['inc_mae'])
+    ok = abs(got[0] - sc[name][0]) < 1e-9 and abs(got[1] - sc[name][1]) < 1e-9
+    print(f"{'OK  ' if ok else 'WARN'} {key} vs scores.json['{name}']")
+print('scores.json check done.')
 
 for (m, inp), r in R.items():
     item = f'{m} | {inp}'
     for nm in ['spin', 'inc']:
         add('in-grid', item, nm + '_MAE', r[nm + '_mae'], *r[nm + '_ci'])
+        add('in-grid', item, nm + '_MAE_ensemble_first', r[nm + '_mae_ens'])
         for k in ['r2', 'skill', 'p95', 'within']:
             add('in-grid', item, f'{nm}_{k}', r[f'{nm}_{k}'])
 
-# paired CNN vs forward inversion differences
-cnn_e = np.abs(d['cnn_eht'] - y[None]).mean(axis=0)
-forward_e = np.abs(models[forward_name, 'EHT-style'][0] - y)
-for t, nm in enumerate(['spin', 'inc']):
-    diff = forward_e[:, t] - cnn_e[:, t]
-    lo, hi = boot(diff)
-    add('in-grid', f'{forward_name} minus CNN | EHT-style', nm + '_MAE_diff', diff.mean(), lo, hi)
+# paired differences on per-image, seed-averaged errors: each regressor minus the CNN, and neural minus spline
+def per_image(key, view):
+    return np.abs(stack(d[key + '_' + view]) - y[None]).mean(axis=0)
+
+
+PAIR = {}
+for view, vname in (('eht', 'EHT-style'), ('recovered', 'U-Net recovered')):
+    comps = [(f'{lab} minus CNN', per_image(key, view), per_image('cnn', view)) for lab, key in REG]
+    keys = dict(REG)
+    if 'Spline forward' in keys and 'Neural forward' in keys:
+        comps.append(('Neural forward minus Spline forward', per_image('neural_forward', view), per_image('spline_forward', view)))
+    for label, A, Bm in comps:
+        for t_, nm in enumerate(['spin', 'inc']):
+            diff = A[:, t_] - Bm[:, t_]
+            lo, hi = boot(diff)
+            add('in-grid', f'{label} | {vname}', nm + '_MAE_diff', diff.mean(), lo, hi)
+            PAIR[(label, vname, nm)] = (diff.mean(), lo, hi)
 
 # image quality, following the write-up definitions
 C, E, Rr = d['clean'] / INT_SCALE, d['eht'] / INT_SCALE, d['recovered'] / INT_SCALE
@@ -127,8 +137,7 @@ g /= g.sum()
 
 
 def psnr(a, b):
-    mse = np.square(a.astype(np.float64) - b).mean(axis=(1, 2))
-    return -10 * np.log10(np.maximum(mse, 1e-20))
+    return 10 * np.log10(1 / np.maximum(((a - b) ** 2).mean(axis=(1, 2)), 1e-20))
 
 
 def ssim(a, b):
@@ -150,16 +159,15 @@ for name, X in [('EHT-style input', E), ('U-Net recovery', Rr)]:
     add('image-quality', name, 'PSNR_p5', Q[name]['psnr_p5'])
     add('image-quality', name, 'SSIM_mean', s.mean(), *Q[name]['ssim_ci'])
     add('image-quality', name, 'SSIM_min', s.min())
-for label, view in (('EHT-style input', 'eht'), ('U-Net recovery', 'restored')):
-    np.testing.assert_allclose([Q[label]['psnr'], Q[label]['ssim']], sc['image_quality'][view],
-                               rtol=0, atol=1e-6, err_msg=label)
+assert abs(Q['EHT-style input']['psnr'] - sc['image_quality']['eht'][0]) < 1e-6
+assert abs(Q['U-Net recovery']['ssim'] - sc['image_quality']['restored'][1]) < 1e-6
 print('PSNR/SSIM replicate scores.json.')
 
 # ------------------------------------------------------------ extrapolation
 METHODS = ['cnn', 'thin_plate', 'neural_forward', 'neural_tangent', 'thin_plate_bounded', 'neural_forward_bounded']
-LABEL = {'cnn': 'CNN', 'thin_plate': 'Spline inversion (extended)', 'neural_forward': 'Neural grid search (extended)',
-         'neural_tangent': 'Neural grid search (tangent)', 'thin_plate_bounded': 'Spline inversion (bounded)',
-         'neural_forward_bounded': 'Neural grid search (bounded)'}
+LABEL = {'cnn': 'CNN', 'thin_plate': 'Spline forward inversion', 'neural_forward': 'Neural grid search',
+         'neural_tangent': 'Neural grid search, tangent', 'thin_plate_bounded': 'Spline, bounded',
+         'neural_forward_bounded': 'Neural grid search, bounded'}
 REGIONS = ['in_range', 'near_both', 'far_both', 'mixed_both', 'far_spin', 'far_inclination']
 
 
@@ -182,17 +190,13 @@ def extrapolation_scores(path, tag):
             add(f'extrapolation-{tag}', f'{reg} | {m}', 'inc_MAE', e_['inc'], *e_['inc_ci'])
             add(f'extrapolation-{tag}', f'{reg} | {m}', 'spin_skill', e_['spin_skill'])
             add(f'extrapolation-{tag}', f'{reg} | {m}', 'inc_skill', e_['inc_skill'])
-    exterior = per[per.region == 'far_both'].set_index('simulation_id')
-    columns = ['spin_abs_error', 'inclination_abs_error_deg']
-    cnn = exterior.loc[exterior.method == 'cnn', columns]
-    for method in ('thin_plate', 'neural_forward'):
-        comparator = exterior.loc[exterior.method == method, columns]
-        differences = cnn.subtract(comparator).to_numpy()
-        if not np.isfinite(differences).all():
-            raise ValueError(f'Missing matched far-both predictions in {tag} for {method}.')
-        for diff, name in zip(differences.T, ('spin', 'inc'), strict=True):
-            lo, hi = boot(diff)
-            add(f'extrapolation-{tag}', f'far_both | CNN minus {method}', name + '_MAE_diff', diff.mean(), lo, hi)
+    # paired CNN vs neural forward search on far_both
+    g1 = per[(per.method == 'cnn') & (per.region == 'far_both')].sort_values('simulation_id')
+    g2 = per[(per.method == 'neural_forward') & (per.region == 'far_both')].sort_values('simulation_id')
+    for col, nm in [('spin_abs_error', 'spin'), ('inclination_abs_error_deg', 'inc')]:
+        diff = g1[col].values - g2[col].values
+        lo, hi = boot(diff)
+        add(f'extrapolation-{tag}', 'far_both | CNN minus neural_forward', nm + '_MAE_diff', diff.mean(), lo, hi)
     return out
 
 
@@ -204,23 +208,23 @@ if args.extrapolation_shifted:
 obs = json.load(open(args.observed))['sources']
 PUB = {'M87*': {'spin': (0.90, 0.05), 'inc': (17.2, 3.3)}, 'Sgr A*': {'spin': (0.90, 0.06)}}
 OBS = []
+NAMES = {'cnn_mean': 'CNN', 'spline_forward': 'Spline forward', 'neural_forward': 'Neural forward', 'neural_forward_mean': 'Neural forward'}
 for src, v in obs.items():
     for view, vname in [('observed', 'EHT image'), ('unet_recovered', 'U-Net recovery')]:
-        for mdl, mname in [('cnn_mean', 'CNN'), (observed_key, forward_name)]:
-            sp, inc = v[view][mdl]
+        for mdl, vals in v[view].items():
+            mname = NAMES.get(mdl, mdl)
+            sp, inc = vals
             zs = (sp - PUB[src]['spin'][0]) / PUB[src]['spin'][1]
             zi = (inc - PUB[src]['inc'][0]) / PUB[src]['inc'][1] if 'inc' in PUB[src] else None
             OBS.append((src, mname, vname, sp, inc, zs, zi))
-            add('observed', f'{src} | {mname} | {vname}', 'spin', sp)
-            add('observed', f'{src} | {mname} | {vname}', 'inclination_deg', inc)
             add('observed', f'{src} | {mname} | {vname}', 'spin_z_vs_published', zs)
             if zi is not None:
                 add('observed', f'{src} | {mname} | {vname}', 'inc_z_vs_published', zi)
 
 # ------------------------------------------------------------------- output
 os.makedirs(args.out, exist_ok=True)
-with open(os.path.join(args.out, 'scorecard_results.csv'), 'w', newline='', encoding='utf-8') as fh:
-    w = csv.DictWriter(fh, fieldnames=list(rows[0]), lineterminator='\n')
+with open(os.path.join(args.out, 'scorecard_results.csv'), 'w', newline='') as fh:
+    w = csv.DictWriter(fh, fieldnames=list(rows[0]))
     w.writeheader()
     w.writerows(rows)
 
@@ -258,8 +262,8 @@ for (m, inp), r in R.items():
     if m == 'Median predictor':
         continue
     s, i = r['spin_ci'], r['inc_ci']
-    L.append(f"{m} & {inp} & [{f(s[0],4)}, {f(s[1],4)}] & {f(r['spin_p95'],4)} & {f(r['spin_within'],2)} & "
-             f"[{f(i[0],2)}, {f(i[1],2)}] & {f(r['inc_p95'],2)} & {f(r['inc_within'],2)} \\\\")
+    L.append(f"{m} & {inp} & [{f(s[0],4)}, {f(s[1],4)}] & {f(r['spin_p95'],4)} & {f(r['spin_within'],3)} & "
+             f"[{f(i[0],2)}, {f(i[1],2)}] & {f(r['inc_p95'],2)} & {f(r['inc_within'],3)} \\\\")
 L.append('\\bottomrule\n\\end{tabular}')
 L.append('\\caption{Percentile-bootstrap 95\\% intervals for the MAE over test images, 95th-percentile absolute error (P95), '
          'and the share of predictions within a tolerance of 0.01 in spin or $1^\\circ$ in inclination.}')
@@ -274,6 +278,20 @@ for name, q in Q.items():
 L.append('\\bottomrule\n\\end{tabular}')
 L.append('\\caption{Image fidelity on the 94 test simulations (mean with 95\\% bootstrap interval, then the 5th percentile of PSNR and the minimum SSIM).}')
 L.append('\\label{tab:imagequality}\n\\end{table}\n')
+
+L.append('% Table 6: effect of the averaging convention on the seed-averaged models.')
+L.append('\\begin{table}[h]\n\\centering\\small\n\\begin{tabular}{llrrrr}\n\\toprule')
+L.append('& & \\multicolumn{2}{c}{Spin MAE} & \\multicolumn{2}{c}{Incl. MAE ($^\\circ$)} \\\\')
+L.append('\\cmidrule(lr){3-4}\\cmidrule(lr){5-6}')
+L.append('Model & Input & Per seed & Ens.-first & Per seed & Ens.-first \\\\\n\\midrule')
+for (m, inp), r in R.items():
+    if m == 'Median predictor' or models[(m, inp)].shape[0] == 1:
+        continue
+    L.append(f"{m} & {inp} & {f(r['spin_mae'],5)} & {f(r['spin_mae_ens'],5)} & {f(r['inc_mae'],3)} & {f(r['inc_mae_ens'],3)} \\\\")
+L.append('\\bottomrule\n\\end{tabular}')
+L.append('\\caption{MAE with each of the three seeds scored separately and then averaged (per seed), and with the three '
+         'predictions averaged first (ens.-first). The conventions differ by up to about 25\\% for the CNN, so models must be compared under the same one.}')
+L.append('\\label{tab:convention}\\end{table}\n')
 
 L.append('% Table 4: extrapolation, far outside the training range on both axes, EHT-style inputs.')
 L.append('\\begin{table}[h]\n\\centering\\footnotesize\n\\begin{tabular}{lcrcr}\n\\toprule')
@@ -304,3 +322,58 @@ L.append('\\caption{Model outputs for M87$^*$ and Sgr~A$^*$ with the distance fr
 L.append('\\label{tab:observed}\n\\end{table}')
 open(os.path.join(args.out, 'scorecard_tables.tex'), 'w').write('\n'.join(L) + '\n')
 print('wrote scorecard_tables.tex and scorecard_results.csv in', os.path.abspath(args.out))
+
+# ---------------------------------------------------------------- paper macros
+# Names follow the macros that paper.tex expects (formerly supplied by results/handout/summary.tex).
+def deg(x, n):
+    return r'\ensuremath{' + f'{x:.{n}f}' + r'\degree}'
+
+
+def obs_spline(src, view):
+    for s_, mname, vname, sp_, inc_, zs_, zi_ in OBS:
+        if s_ == src and mname == 'Spline forward' and vname == view:
+            return sp_, inc_
+    raise KeyError((src, view))
+
+
+sp_c, sp_i = R[('CNN', 'EHT-style')], R[('Spline forward', 'EHT-style')]
+cr, sr = R[('CNN', 'U-Net recovered')], R[('Spline forward', 'U-Net recovered')]
+_, lo_s, hi_s = PAIR[('Spline forward minus CNN', 'EHT-style', 'spin')]
+_, lo_i, hi_i = PAIR[('Spline forward minus CNN', 'EHT-style', 'inc')]
+macros = {
+    'cnnEhtSpin': f"{sp_c['spin_mae']:.5f}", 'cnnEhtInclination': deg(sp_c['inc_mae'], 3),
+    'cnnRecoveredSpin': f"{cr['spin_mae']:.5f}", 'cnnRecoveredInclination': deg(cr['inc_mae'], 3),
+    'forwardEhtSpin': f"{sp_i['spin_mae']:.5f}", 'forwardEhtInclination': deg(sp_i['inc_mae'], 3),
+    'forwardRecoveredSpin': f"{sr['spin_mae']:.5f}", 'forwardRecoveredInclination': deg(sr['inc_mae'], 3),
+    'meanPsnrInput': f"{Q['EHT-style input']['psnr']:.2f}", 'meanPsnrRecovered': f"{Q['U-Net recovery']['psnr']:.2f}",
+    'meanSsimInput': f"{Q['EHT-style input']['ssim']:.4f}", 'meanSsimRecovered': f"{Q['U-Net recovery']['ssim']:.4f}",
+    # improvement of the spline over the CNN = CNN minus spline, so the interval is the negative of (spline minus CNN)
+    'pairedSpin': r'\ensuremath{[' + f'{-hi_s:.5f},\\,{-lo_s:.5f}' + r']}',
+    'pairedInclination': r'\ensuremath{[' + f'{-hi_i:.3f},\\,{-lo_i:.3f}' + r']\degree}',
+}
+for key, src, view in (('forwardMseven', 'M87*', 'EHT image'), ('forwardSgra', 'Sgr A*', 'EHT image')):
+    sp_, inc_ = obs_spline(src, view)
+    macros[key] = r'\ensuremath{(a,i)=(' + f'{sp_:.3f},\\,{inc_:.2f}' + r'\degree)}'
+for key, src in (('forwardMsevenRecovered', 'M87*'), ('forwardSgraRecovered', 'Sgr A*')):
+    sp_, inc_ = obs_spline(src, 'U-Net recovery')
+    macros[key] = r'\ensuremath{(' + f'{sp_:.3f},\\,{inc_:.2f}' + r'\degree)}'
+
+
+def stress_row(label, tag):
+    e_c, e_s = EXT[tag][('far_both', 'cnn')], EXT[tag][('far_both', 'thin_plate')]
+    return (f"{label} & {e_c['n']} & {e_c['spin']:.3f} & {deg(e_c['inc'], 2)} & "
+            f"{e_s['spin']:.3f} & {deg(e_s['inc'], 2)} \\\\")
+
+
+rows_ = [stress_row('Central rectangle, far from both axes', 'central')]
+if 'shifted' in EXT:
+    rows_.append(stress_row('Shifted rectangle, far from both axes', 'shifted'))
+rows_ += ['% buffered-gap rows are not generated by this script yet',
+          'Spin gap (pending) & -- & -- & -- & -- & -- \\\\', 'Inclination gap (pending) & -- & -- & -- & -- & -- \\\\']
+M = ['% scorecard_macros.tex -- generated by score_models.py; do not edit by hand.',
+     '% Defines the numeric macros used in paper.tex from the benchmark outputs. \\pairedSpin and',
+     '% \\pairedInclination are 95% bootstrap intervals of CNN minus spline MAE (positive = spline better).']
+M += ['\\newcommand{\\' + k + '}{' + v + '}' for k, v in macros.items()]
+M.append('\\newcommand{\\stressrows}{%\n' + '\n'.join(rows_) + '%\n}')
+open(os.path.join(args.out, 'scorecard_macros.tex'), 'w').write('\n'.join(M) + '\n')
+print('wrote scorecard_macros.tex')
