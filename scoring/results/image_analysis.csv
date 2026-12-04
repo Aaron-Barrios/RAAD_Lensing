@@ -51,3 +51,126 @@ inclination-bias,SFI | recovered | mid,mean_signed_error_deg,3.344866278583544
 inclination-bias,SFI | recovered | mid,fraction_overestimated,1.0
 inclination-bias,SFI | recovered | high,mean_signed_error_deg,3.0484592265553254
 inclination-bias,SFI | recovered | high,fraction_overestimated,0.9354838709677419
+inclination-bias,NFI | eht | low,mean_signed_error_deg,0.019030667671199927
+inclination-bias,NFI | eht | low,fraction_overestimated,0.5333333333333333
+inclination-bias,NFI | eht | mid,mean_signed_error_deg,-0.003066942356315136
+inclination-bias,NFI | eht | mid,fraction_overestimated,0.3939393939393939
+inclination-bias,NFI | eht | high,mean_signed_error_deg,0.009739210207011833
+inclination-bias,NFI | eht | high,fraction_overestimated,0.4838709677419355
+inclination-bias,NFI | recovered | low,mean_signed_error_deg,1.825033261773124
+inclination-bias,NFI | recovered | low,fraction_overestimated,1.0
+inclination-bias,NFI | recovered | mid,mean_signed_error_deg,1.3707307639982742
+inclination-bias,NFI | recovered | mid,fraction_overestimated,0.9090909090909091
+inclination-bias,NFI | recovered | high,mean_signed_error_deg,0.9931879451023771
+inclination-bias,NFI | recovered | high,fraction_overestimated,0.7741935483870968
+fidelity-by-inclination-third,low | EHT-style,mean_PSNR,37.1873446575393
+fidelity-by-inclination-third,low | EHT-style,mean_SSIM,0.9098301863669218
+fidelity-by-inclination-third,low | U-Net,mean_PSNR,48.12671993668226
+fidelity-by-inclination-third,low | U-Net,mean_SSIM,0.9857423235991355
+fidelity-by-inclination-third,mid | EHT-style,mean_PSNR,32.4647409828997
+fidelity-by-inclination-third,mid | EHT-style,mean_SSIM,0.917967393766811
+fidelity-by-inclination-third,mid | U-Net,mean_PSNR,47.899349274438485
+fidelity-by-inclination-third,mid | U-Net,mean_SSIM,0.9916508972569696
+fidelity-by-inclination-third,high | EHT-style,mean_PSNR,28.188047428946337
+fidelity-by-inclination-third,high | EHT-style,mean_SSIM,0.942251486828721
+fidelity-by-inclination-third,high | U-Net,mean_PSNR,44.66577093873505
+fidelity-by-inclination-third,high | U-Net,mean_SSIM,0.9881000052885491
+psnr-explained,EHT-style | inclination,R2,0.9170223167451531
+psnr-explained,EHT-style | log clean peak,R2,0.946609726671337
+psnr-explained,EHT-style,spearman_vs_inclination,-0.9690869010463863
+psnr-explained,U-Net | inclination,R2,0.2583484418510138
+psnr-explained,U-Net | log clean peak,R2,0.21964715669153323
+psnr-explained,U-Net,spearman_vs_inclination,-0.6494060343790339
+dark-pixels,clean image,fraction_below_1pct_of_peak,0.76904296875
+dark-pixels,EHT-style,share_of_squared_error_from_dark_pixels,0.04968164674355582
+dark-pixels,U-Net,share_of_squared_error_from_dark_pixels,0.15719444164618163
+error-by-inclination-third,CNN | eht | low,spin_MAE,0.002173639718211047
+error-by-inclination-third,CNN | eht | low,inc_MAE,0.15364205834236624
+error-by-inclination-third,CNN | eht | mid,spin_MAE,0.0014162137951759155
+error-by-inclination-third,CNN | eht | mid,inc_MAE,0.1371233406070566
+error-by-inclination-third,CNN | eht | high,spin_MAE,0.0018150727476412536
+error-by-inclination-third,CNN | eht | high,inc_MAE,0.22538160552764636
+error-by-spin-third,CNN | eht | low,spin_MAE,0.002429164428797675
+error-by-spin-third,CNN | eht | low,inc_MAE,0.15156640417443842
+error-by-spin-third,CNN | eht | mid,spin_MAE,0.001579056897090245
+error-by-spin-third,CNN | eht | mid,inc_MAE,0.15560949642231847
+error-by-spin-third,CNN | eht | high,spin_MAE,0.001457152131930379
+error-by-spin-third,CNN | eht | high,inc_MAE,0.20430875948000324
+error-vs-truth,CNN | eht,spearman_inc_error_vs_true_inclination,0.22764670191102795
+error-vs-truth,CNN | eht,spearman_spin_error_vs_true_spin,-0.27098961047669834
+error-vs-truth,CNN | eht,spearman_inc_error_vs_unet_psnr,-0.3413864104323953
+error-by-inclination-third,CNN | recovered | low,spin_MAE,0.06300132109437498
+error-by-inclination-third,CNN | recovered | low,inc_MAE,9.176655950591357
+error-by-inclination-third,CNN | recovered | mid,spin_MAE,0.05029105389420208
+error-by-inclination-third,CNN | recovered | mid,inc_MAE,6.014522711044075
+error-by-inclination-third,CNN | recovered | high,spin_MAE,0.021067084754034366
+error-by-inclination-third,CNN | recovered | high,inc_MAE,2.8969353412094088
+error-by-spin-third,CNN | recovered | low,spin_MAE,0.05447820914227298
+error-by-spin-third,CNN | recovered | low,inc_MAE,7.0112879064350535
+error-by-spin-third,CNN | recovered | mid,spin_MAE,0.046829311385052676
+error-by-spin-third,CNN | recovered | mid,inc_MAE,5.3623247755067
+error-by-spin-third,CNN | recovered | high,spin_MAE,0.034302027485593994
+error-by-spin-third,CNN | recovered | high,inc_MAE,5.767004381448008
+error-vs-truth,CNN | recovered,spearman_inc_error_vs_true_inclination,-0.9452570139145593
+error-vs-truth,CNN | recovered,spearman_spin_error_vs_true_spin,-0.4026980687674789
+error-vs-truth,CNN | recovered,spearman_inc_error_vs_unet_psnr,0.6711483581981722
+error-by-inclination-third,SFI | eht | low,spin_MAE,0.0014840826195310537
+error-by-inclination-third,SFI | eht | low,inc_MAE,0.08439512494908168
+error-by-inclination-third,SFI | eht | mid,spin_MAE,0.0015215095504054164
+error-by-inclination-third,SFI | eht | mid,inc_MAE,0.1614180188112953
+error-by-inclination-third,SFI | eht | high,spin_MAE,0.0013637951306326294
+error-by-inclination-third,SFI | eht | high,inc_MAE,0.15817770841488438
+error-by-spin-third,SFI | eht | low,spin_MAE,0.0017886037244609948
+error-by-spin-third,SFI | eht | low,inc_MAE,0.13493864279443318
+error-by-spin-third,SFI | eht | mid,spin_MAE,0.0015862898550540125
+error-by-spin-third,SFI | eht | mid,inc_MAE,0.12452493118549478
+error-by-spin-third,SFI | eht | high,spin_MAE,0.0010479234332494425
+error-by-spin-third,SFI | eht | high,inc_MAE,0.14771371523458043
+error-vs-truth,SFI | eht,spearman_inc_error_vs_true_inclination,0.23710500307997823
+error-vs-truth,SFI | eht,spearman_spin_error_vs_true_spin,-0.18585941085648744
+error-vs-truth,SFI | eht,spearman_inc_error_vs_unet_psnr,-0.1484099567964907
+error-by-inclination-third,SFI | recovered | low,spin_MAE,0.024738163360070214
+error-by-inclination-third,SFI | recovered | low,inc_MAE,2.1080071688278506
+error-by-inclination-third,SFI | recovered | mid,spin_MAE,0.012484090086824988
+error-by-inclination-third,SFI | recovered | mid,inc_MAE,3.344866278583544
+error-by-inclination-third,SFI | recovered | high,spin_MAE,0.02238737377200681
+error-by-inclination-third,SFI | recovered | high,inc_MAE,3.054826879846457
+error-by-spin-third,SFI | recovered | low,spin_MAE,0.026395019434463634
+error-by-spin-third,SFI | recovered | low,inc_MAE,2.553401106432319
+error-by-spin-third,SFI | recovered | mid,spin_MAE,0.02437618164526256
+error-by-spin-third,SFI | recovered | mid,inc_MAE,2.3791632993174425
+error-by-spin-third,SFI | recovered | high,spin_MAE,0.009231937034572604
+error-by-spin-third,SFI | recovered | high,inc_MAE,3.5852368386591538
+error-vs-truth,SFI | recovered,spearman_inc_error_vs_true_inclination,0.0958685218888117
+error-vs-truth,SFI | recovered,spearman_spin_error_vs_true_spin,-0.3677555996342914
+error-vs-truth,SFI | recovered,spearman_inc_error_vs_unet_psnr,0.060423681182037045
+error-by-inclination-third,NFI | eht | low,spin_MAE,0.0013637697879289494
+error-by-inclination-third,NFI | eht | low,inc_MAE,0.05530484647521487
+error-by-inclination-third,NFI | eht | mid,spin_MAE,0.0007208503956490702
+error-by-inclination-third,NFI | eht | mid,inc_MAE,0.06836646263061374
+error-by-inclination-third,NFI | eht | high,spin_MAE,0.000938721836912221
+error-by-inclination-third,NFI | eht | high,inc_MAE,0.05843124160713812
+error-by-spin-third,NFI | eht | low,spin_MAE,0.001488575897618287
+error-by-spin-third,NFI | eht | low,inc_MAE,0.0707871889528534
+error-by-spin-third,NFI | eht | mid,spin_MAE,0.0008955530701971456
+error-by-spin-third,NFI | eht | mid,inc_MAE,0.04744303914090469
+error-by-spin-third,NFI | eht | high,spin_MAE,0.0006838835511742068
+error-by-spin-third,NFI | eht | high,inc_MAE,0.0660286535926737
+error-vs-truth,NFI | eht,spearman_inc_error_vs_true_inclination,-0.040510669826384633
+error-vs-truth,NFI | eht,spearman_spin_error_vs_true_spin,-0.28250100475690043
+error-vs-truth,NFI | eht,spearman_inc_error_vs_unet_psnr,0.029513123770357193
+error-by-inclination-third,NFI | recovered | low,spin_MAE,0.02934457148429416
+error-by-inclination-third,NFI | recovered | low,inc_MAE,1.8250332617731237
+error-by-inclination-third,NFI | recovered | mid,spin_MAE,0.01325672467745551
+error-by-inclination-third,NFI | recovered | mid,inc_MAE,1.4846320901687546
+error-by-inclination-third,NFI | recovered | high,spin_MAE,0.015417744300854127
+error-by-inclination-third,NFI | recovered | high,inc_MAE,1.1801889414019144
+error-by-spin-third,NFI | recovered | low,spin_MAE,0.029240947282594104
+error-by-spin-third,NFI | recovered | low,inc_MAE,1.1064697908904109
+error-by-spin-third,NFI | recovered | mid,spin_MAE,0.021464818188063294
+error-by-spin-third,NFI | recovered | mid,inc_MAE,1.3351809717591892
+error-by-spin-third,NFI | recovered | high,spin_MAE,0.008141624487654878
+error-by-spin-third,NFI | recovered | high,inc_MAE,1.9784117514920372
+error-vs-truth,NFI | recovered,spearman_inc_error_vs_true_inclination,-0.3995287180528913
+error-vs-truth,NFI | recovered,spearman_spin_error_vs_true_spin,-0.5603741397430243
+error-vs-truth,NFI | recovered,spearman_inc_error_vs_unet_psnr,0.5049813965249431

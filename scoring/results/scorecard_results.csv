@@ -247,154 +247,170 @@ extrapolation-central,far_inclination | neural_forward_bounded,spin_MAE,0.091468
 extrapolation-central,far_inclination | neural_forward_bounded,inc_MAE,16.135784158193704,14.590415499728099,17.734207956486014
 extrapolation-central,far_inclination | neural_forward_bounded,spin_skill,-0.27386748575252695,,
 extrapolation-central,far_inclination | neural_forward_bounded,inc_skill,0.5084830564029601,,
-extrapolation-central,far_both | CNN minus neural_forward,spin_MAE_diff,0.08054701574133208,0.06513788747484849,0.09809843546998198
-extrapolation-central,far_both | CNN minus neural_forward,inc_MAE_diff,8.399484566790479,7.587071412826914,9.237947605365877
-extrapolation-shifted,in_range | cnn,spin_MAE,0.002451677489253015,0.0019648410676495016,0.0029730980792597875
-extrapolation-shifted,in_range | cnn,inc_MAE,0.21226700257701206,0.17847533867209506,0.24362254719669937
+extrapolation-central,far_both | CNN minus thin_plate,spin_MAE_diff,0.04504269977544412,0.02359642239047361,0.06936510504988415
+extrapolation-central,far_both | CNN minus thin_plate,inc_MAE_diff,6.808289814864825,5.90408595438483,7.66684881672437
+extrapolation-central,far_both | CNN minus neural_forward,spin_MAE_diff,0.08054701574133208,0.06523242759486139,0.09721456369060207
+extrapolation-central,far_both | CNN minus neural_forward,inc_MAE_diff,8.399484566790479,7.592390319552789,9.241126200450102
+extrapolation-central,far_both | CNN minus neural_tangent,spin_MAE_diff,0.09611225910208429,0.07875383057810462,0.1158377602227781
+extrapolation-central,far_both | CNN minus neural_tangent,inc_MAE_diff,8.188444183240762,7.380459670961874,8.972222033704595
+extrapolation-central,far_both | CNN minus thin_plate_bounded,spin_MAE_diff,-0.02392171454152564,-0.040404382251040837,-0.008091572065001124
+extrapolation-central,far_both | CNN minus thin_plate_bounded,inc_MAE_diff,-5.151257150763025,-6.285294937322906,-4.033088314072282
+extrapolation-central,far_both | CNN minus neural_forward_bounded,spin_MAE_diff,-0.02009103048482724,-0.035158520980934464,-0.0059488576262477265
+extrapolation-central,far_both | CNN minus neural_forward_bounded,inc_MAE_diff,-4.935145566041284,-6.064508277374879,-3.8551281261763255
+extrapolation-shifted,in_range | cnn,spin_MAE,0.002451677489253015,0.001945406905719197,0.0029753829138735454
+extrapolation-shifted,in_range | cnn,inc_MAE,0.21226700257701206,0.1788034340442269,0.24380656218660823
 extrapolation-shifted,in_range | cnn,spin_skill,0.9716373777911155,,
 extrapolation-shifted,in_range | cnn,inc_skill,0.9788382597379597,,
-extrapolation-shifted,in_range | thin_plate,spin_MAE,0.0018333710987425652,0.0013446281898787235,0.0023327410939807816
-extrapolation-shifted,in_range | thin_plate,inc_MAE,0.17867971535853394,0.12822577111298192,0.23339421470649346
+extrapolation-shifted,in_range | thin_plate,spin_MAE,0.0018333710987425652,0.0013647656203934178,0.0023271993270265385
+extrapolation-shifted,in_range | thin_plate,inc_MAE,0.17867971535853394,0.128227491455432,0.23480018737114708
 extrapolation-shifted,in_range | thin_plate,spin_skill,0.9787903539228701,,
 extrapolation-shifted,in_range | thin_plate,inc_skill,0.9821867097541892,,
-extrapolation-shifted,in_range | neural_forward,spin_MAE,0.0013617515107022548,0.0009839978134571971,0.0017968649547575376
-extrapolation-shifted,in_range | neural_forward,inc_MAE,0.13062911304678487,0.09006677096803614,0.17539598350646074
+extrapolation-shifted,in_range | neural_forward,spin_MAE,0.0013617515107022548,0.0009893141389965374,0.001797467021235266
+extrapolation-shifted,in_range | neural_forward,inc_MAE,0.13062911304678487,0.09144287701240424,0.17644238183342575
 extrapolation-shifted,in_range | neural_forward,spin_skill,0.984246360375812,,
 extrapolation-shifted,in_range | neural_forward,inc_skill,0.9869770650765475,,
-extrapolation-shifted,in_range | neural_tangent,spin_MAE,0.0013617515107022548,0.0009818901989273507,0.001805073503186338
-extrapolation-shifted,in_range | neural_tangent,inc_MAE,0.13062911304678487,0.09098351771741223,0.1775574151907398
+extrapolation-shifted,in_range | neural_tangent,spin_MAE,0.0013617515107022548,0.0009882285366971538,0.0017884409942079155
+extrapolation-shifted,in_range | neural_tangent,inc_MAE,0.13062911304678487,0.09067587984221241,0.17501870640716172
 extrapolation-shifted,in_range | neural_tangent,spin_skill,0.984246360375812,,
 extrapolation-shifted,in_range | neural_tangent,inc_skill,0.9869770650765475,,
-extrapolation-shifted,in_range | thin_plate_bounded,spin_MAE,0.0018333710987425652,0.001365304203053275,0.0023221934333424697
-extrapolation-shifted,in_range | thin_plate_bounded,inc_MAE,0.17867971535853394,0.12831579047747282,0.23314494334055733
+extrapolation-shifted,in_range | thin_plate_bounded,spin_MAE,0.0018333710987425652,0.0013575104827527637,0.0023401561247273156
+extrapolation-shifted,in_range | thin_plate_bounded,inc_MAE,0.17867971535853394,0.12858335103020957,0.2329052113886939
 extrapolation-shifted,in_range | thin_plate_bounded,spin_skill,0.9787903539228701,,
 extrapolation-shifted,in_range | thin_plate_bounded,inc_skill,0.9821867097541892,,
-extrapolation-shifted,in_range | neural_forward_bounded,spin_MAE,0.0013617515107022548,0.0009824642885157989,0.0017967867265748047
-extrapolation-shifted,in_range | neural_forward_bounded,inc_MAE,0.13062911304678487,0.09095255501876166,0.17788912281814895
+extrapolation-shifted,in_range | neural_forward_bounded,spin_MAE,0.0013617515107022548,0.0009868093163105003,0.0017940926487194139
+extrapolation-shifted,in_range | neural_forward_bounded,inc_MAE,0.13062911304678487,0.09226552545789023,0.17727508444105988
 extrapolation-shifted,in_range | neural_forward_bounded,spin_skill,0.984246360375812,,
 extrapolation-shifted,in_range | neural_forward_bounded,inc_skill,0.9869770650765475,,
-extrapolation-shifted,near_both | cnn,spin_MAE,0.05240696655374977,0.03845111119218514,0.06745986767371205
-extrapolation-shifted,near_both | cnn,inc_MAE,3.4040210101910113,2.8806346142467447,3.9403607138880896
+extrapolation-shifted,near_both | cnn,spin_MAE,0.05240696655374977,0.03876943313080666,0.0674623906082669
+extrapolation-shifted,near_both | cnn,inc_MAE,3.4040210101910113,2.8795489116299846,3.935847600953471
 extrapolation-shifted,near_both | cnn,spin_skill,0.7490997200566071,,
 extrapolation-shifted,near_both | cnn,inc_skill,0.854317883312214,,
-extrapolation-shifted,near_both | thin_plate,spin_MAE,0.0481668402541172,0.033971319436577045,0.06478465336386897
-extrapolation-shifted,near_both | thin_plate,inc_MAE,0.9008748443141159,0.6210596777882238,1.208215119458072
+extrapolation-shifted,near_both | thin_plate,spin_MAE,0.0481668402541172,0.033821369666974264,0.06484178386521763
+extrapolation-shifted,near_both | thin_plate,inc_MAE,0.9008748443141159,0.6198615334130201,1.2020829855092132
 extrapolation-shifted,near_both | thin_plate,spin_skill,0.7693994806711056,,
 extrapolation-shifted,near_both | thin_plate,inc_skill,0.9614451985467929,,
-extrapolation-shifted,near_both | neural_forward,spin_MAE,0.01648845321307456,0.008531510098613195,0.026336735608807598
-extrapolation-shifted,near_both | neural_forward,inc_MAE,0.5162836536520855,0.37833160507786046,0.6598055209370075
+extrapolation-shifted,near_both | neural_forward,spin_MAE,0.01648845321307456,0.008597001282792557,0.02613573811389863
+extrapolation-shifted,near_both | neural_forward,inc_MAE,0.5162836536520855,0.37646911674876016,0.6613034209962978
 extrapolation-shifted,near_both | neural_forward,spin_skill,0.921060923784799,,
 extrapolation-shifted,near_both | neural_forward,inc_skill,0.9779045736644502,,
-extrapolation-shifted,near_both | neural_tangent,spin_MAE,0.014687551475104496,0.00698347955264195,0.02399643236221493
-extrapolation-shifted,near_both | neural_tangent,inc_MAE,0.5341155256367024,0.3782403244040081,0.6967489867748604
+extrapolation-shifted,near_both | neural_tangent,spin_MAE,0.014687551475104496,0.006956520649475275,0.023989620089489083
+extrapolation-shifted,near_both | neural_tangent,inc_MAE,0.5341155256367024,0.3784317324630929,0.6941952389998414
 extrapolation-shifted,near_both | neural_tangent,spin_skill,0.9296828070938398,,
 extrapolation-shifted,near_both | neural_tangent,inc_skill,0.9771414218368182,,
-extrapolation-shifted,near_both | thin_plate_bounded,spin_MAE,0.06690286501418327,0.04923842613717741,0.08563566533077051
-extrapolation-shifted,near_both | thin_plate_bounded,inc_MAE,5.356348608894429,4.140786252172218,6.676890744896778
+extrapolation-shifted,near_both | thin_plate_bounded,spin_MAE,0.06690286501418327,0.049544653268400136,0.08490869026674162
+extrapolation-shifted,near_both | thin_plate_bounded,inc_MAE,5.356348608894429,4.170632292814094,6.648053790862237
 extrapolation-shifted,near_both | thin_plate_bounded,spin_skill,0.679700073007325,,
 extrapolation-shifted,near_both | thin_plate_bounded,inc_skill,0.7707639874356618,,
-extrapolation-shifted,near_both | neural_forward_bounded,spin_MAE,0.0669964837513147,0.049581570482483954,0.08532770603343268
-extrapolation-shifted,near_both | neural_forward_bounded,inc_MAE,5.3456093492804095,4.159845586797705,6.659416179472011
+extrapolation-shifted,near_both | neural_forward_bounded,spin_MAE,0.0669964837513147,0.049588519667929154,0.08507438041794048
+extrapolation-shifted,near_both | neural_forward_bounded,inc_MAE,5.3456093492804095,4.166383557319519,6.676890744896779
 extrapolation-shifted,near_both | neural_forward_bounded,spin_skill,0.6792518698599412,,
 extrapolation-shifted,near_both | neural_forward_bounded,inc_skill,0.7712235962534529,,
-extrapolation-shifted,far_both | cnn,spin_MAE,0.1336042796972813,0.11430864578791439,0.15457646432134964
-extrapolation-shifted,far_both | cnn,inc_MAE,12.780188768885687,11.932871718018664,13.658166261371234
+extrapolation-shifted,far_both | cnn,spin_MAE,0.1336042796972813,0.11481780331193502,0.15488020640604713
+extrapolation-shifted,far_both | cnn,inc_MAE,12.780188768885687,11.902789092071579,13.647174675638414
 extrapolation-shifted,far_both | cnn,spin_skill,0.46618125235152263,,
 extrapolation-shifted,far_both | cnn,inc_skill,0.5646232310871395,,
-extrapolation-shifted,far_both | thin_plate,spin_MAE,0.09078376053893306,0.0683946468747741,0.1151867423852705
-extrapolation-shifted,far_both | thin_plate,inc_MAE,3.100807940798392,2.4036404999103484,3.861068229910139
+extrapolation-shifted,far_both | thin_plate,spin_MAE,0.09078376053893306,0.06884541801334702,0.11583642012552288
+extrapolation-shifted,far_both | thin_plate,inc_MAE,3.100807940798392,2.402734129566753,3.849308715581254
 extrapolation-shifted,far_both | thin_plate,spin_skill,0.6372715494779271,,
 extrapolation-shifted,far_both | thin_plate,inc_skill,0.894366212682956,,
-extrapolation-shifted,far_both | neural_forward,spin_MAE,0.05628525590600364,0.04287607728684228,0.0722510161862603
-extrapolation-shifted,far_both | neural_forward,inc_MAE,1.8524013666928478,1.5039168557881577,2.2212454932536314
+extrapolation-shifted,far_both | neural_forward,spin_MAE,0.05628525590600364,0.042496268080156996,0.07237980513688823
+extrapolation-shifted,far_both | neural_forward,inc_MAE,1.8524013666928478,1.5135382766531231,2.211226205074828
 extrapolation-shifted,far_both | neural_forward,spin_skill,0.7751110601629303,,
 extrapolation-shifted,far_both | neural_forward,inc_skill,0.9368951009766018,,
-extrapolation-shifted,far_both | neural_tangent,spin_MAE,0.052100629233199705,0.037942945443030396,0.06877962827250741
-extrapolation-shifted,far_both | neural_tangent,inc_MAE,1.9112894992291953,1.5697256189086273,2.275582624279457
+extrapolation-shifted,far_both | neural_tangent,spin_MAE,0.052100629233199705,0.03776422640516666,0.06826451355793148
+extrapolation-shifted,far_both | neural_tangent,inc_MAE,1.9112894992291953,1.5635116035425456,2.276724243301484
 extrapolation-shifted,far_both | neural_tangent,spin_skill,0.7918308252401718,,
 extrapolation-shifted,far_both | neural_tangent,inc_skill,0.9348889862521146,,
-extrapolation-shifted,far_both | thin_plate_bounded,spin_MAE,0.16837931831939357,0.14294830489069849,0.1945723355686774
-extrapolation-shifted,far_both | thin_plate_bounded,inc_MAE,15.266954238024253,13.950870628582122,16.602230595952808
+extrapolation-shifted,far_both | thin_plate_bounded,spin_MAE,0.16837931831939357,0.14280004036514832,0.19531321662497056
+extrapolation-shifted,far_both | thin_plate_bounded,inc_MAE,15.266954238024253,13.945539305765298,16.639957594492532
 extrapolation-shifted,far_both | thin_plate_bounded,spin_skill,0.3272368442177078,,
 extrapolation-shifted,far_both | thin_plate_bounded,inc_skill,0.4799077441270808,,
-extrapolation-shifted,far_both | neural_forward_bounded,spin_MAE,0.16984211108707203,0.14421384274723648,0.19677749857553484
-extrapolation-shifted,far_both | neural_forward_bounded,inc_MAE,15.280378312541776,14.003631325612707,16.572611699395445
+extrapolation-shifted,far_both | neural_forward_bounded,spin_MAE,0.16984211108707203,0.14362320461143785,0.19763645835937804
+extrapolation-shifted,far_both | neural_forward_bounded,inc_MAE,15.280378312541776,13.954336314560706,16.60881258783546
 extrapolation-shifted,far_both | neural_forward_bounded,spin_skill,0.3213922245312678,,
 extrapolation-shifted,far_both | neural_forward_bounded,inc_skill,0.4794504324007225,,
-extrapolation-shifted,mixed_both | cnn,spin_MAE,0.0958258298358646,0.08039904036822855,0.113894730580037
-extrapolation-shifted,mixed_both | cnn,inc_MAE,8.300554970087585,7.29987198360622,9.319395658990548
+extrapolation-shifted,mixed_both | cnn,spin_MAE,0.0958258298358646,0.08047551572973656,0.11356527776616254
+extrapolation-shifted,mixed_both | cnn,inc_MAE,8.300554970087585,7.312487814556484,9.321076156996389
 extrapolation-shifted,mixed_both | cnn,spin_skill,0.5826000385533069,,
 extrapolation-shifted,mixed_both | cnn,inc_skill,0.6851103575570626,,
-extrapolation-shifted,mixed_both | thin_plate,spin_MAE,0.08827939978148666,0.07189890367978916,0.10560129968601606
-extrapolation-shifted,mixed_both | thin_plate,inc_MAE,2.4496854165476183,1.9698277944447553,2.9841971329246553
+extrapolation-shifted,mixed_both | thin_plate,spin_MAE,0.08827939978148666,0.07216230693469967,0.10612611391405864
+extrapolation-shifted,mixed_both | thin_plate,inc_MAE,2.4496854165476183,1.9679940383847925,2.974502630536078
 extrapolation-shifted,mixed_both | thin_plate,spin_skill,0.6154709212699272,,
 extrapolation-shifted,mixed_both | thin_plate,inc_skill,0.9070687962799892,,
-extrapolation-shifted,mixed_both | neural_forward,spin_MAE,0.04144739262892007,0.03150011157999203,0.05329799833911251
-extrapolation-shifted,mixed_both | neural_forward,inc_MAE,1.583432144569038,1.3023220461517844,1.892791921704269
+extrapolation-shifted,mixed_both | neural_forward,spin_MAE,0.04144739262892007,0.03142281134017112,0.05332677102397555
+extrapolation-shifted,mixed_both | neural_forward,inc_MAE,1.583432144569038,1.2980131133349826,1.8936926531711435
 extrapolation-shifted,mixed_both | neural_forward,spin_skill,0.8194626635113961,,
 extrapolation-shifted,mixed_both | neural_forward,inc_skill,0.9399309583958172,,
-extrapolation-shifted,mixed_both | neural_tangent,spin_MAE,0.036687458496693345,0.027310451893681174,0.04741847283052922
-extrapolation-shifted,mixed_both | neural_tangent,inc_MAE,1.4760539613375314,1.1573341797014807,1.82494753183998
+extrapolation-shifted,mixed_both | neural_tangent,spin_MAE,0.036687458496693345,0.02730132354406615,0.04720740221872632
+extrapolation-shifted,mixed_both | neural_tangent,inc_MAE,1.4760539613375314,1.157444826413041,1.8316154838348404
 extrapolation-shifted,mixed_both | neural_tangent,spin_skill,0.8401960746040349,,
 extrapolation-shifted,mixed_both | neural_tangent,inc_skill,0.9440044544265993,,
-extrapolation-shifted,mixed_both | thin_plate_bounded,spin_MAE,0.11430592415648144,0.09349864162848384,0.13644750307595202
-extrapolation-shifted,mixed_both | thin_plate_bounded,inc_MAE,10.653965323656193,9.135536767101252,12.220667782434811
+extrapolation-shifted,mixed_both | thin_plate_bounded,spin_MAE,0.11430592415648144,0.09398294292148508,0.13650938229950252
+extrapolation-shifted,mixed_both | thin_plate_bounded,inc_MAE,10.653965323656193,9.161818859647777,12.234522113525122
 extrapolation-shifted,mixed_both | thin_plate_bounded,spin_skill,0.5021040942951778,,
 extrapolation-shifted,mixed_both | thin_plate_bounded,inc_skill,0.5958314421800459,,
-extrapolation-shifted,mixed_both | neural_forward_bounded,spin_MAE,0.11452826865716859,0.09426166390885309,0.13707570834104044
-extrapolation-shifted,mixed_both | neural_forward_bounded,inc_MAE,10.655307731107946,9.150013493297555,12.24275051839466
+extrapolation-shifted,mixed_both | neural_forward_bounded,spin_MAE,0.11452826865716859,0.09438971313415853,0.13684779787514773
+extrapolation-shifted,mixed_both | neural_forward_bounded,inc_MAE,10.655307731107946,9.168779757523115,12.219638561100137
 extrapolation-shifted,mixed_both | neural_forward_bounded,spin_skill,0.5011356019150579,,
 extrapolation-shifted,mixed_both | neural_forward_bounded,inc_skill,0.5957805166450643,,
-extrapolation-shifted,far_spin | cnn,spin_MAE,0.10887206414475127,0.0941223374477905,0.1247966044354676
-extrapolation-shifted,far_spin | cnn,inc_MAE,2.7051713277321263,2.319889627263177,3.11336755702695
+extrapolation-shifted,far_spin | cnn,spin_MAE,0.10887206414475127,0.09449292790555278,0.12440496217196721
+extrapolation-shifted,far_spin | cnn,inc_MAE,2.7051713277321263,2.3267684394662163,3.097510182358021
 extrapolation-shifted,far_spin | cnn,spin_skill,0.5649993468222826,,
 extrapolation-shifted,far_spin | cnn,inc_skill,0.7393536959213229,,
-extrapolation-shifted,far_spin | thin_plate,spin_MAE,0.04197358694599081,0.0316345446785931,0.053736732879447566
-extrapolation-shifted,far_spin | thin_plate,inc_MAE,1.9303392798941827,1.5939818823370904,2.3048012175288743
+extrapolation-shifted,far_spin | thin_plate,spin_MAE,0.04197358694599081,0.031560100686605516,0.05348017364096308
+extrapolation-shifted,far_spin | thin_plate,inc_MAE,1.9303392798941827,1.5872779271116706,2.2945943202023904
 extrapolation-shifted,far_spin | thin_plate,spin_skill,0.8322936385826027,,
 extrapolation-shifted,far_spin | thin_plate,inc_skill,0.8140096363714913,,
-extrapolation-shifted,far_spin | neural_forward,spin_MAE,0.02670967290362429,0.01928126344416465,0.03498926523229969
-extrapolation-shifted,far_spin | neural_forward,inc_MAE,1.3186166967292707,1.1273268918241004,1.5150897457510717
+extrapolation-shifted,far_spin | neural_forward,spin_MAE,0.02670967290362429,0.01933880232117592,0.034859330226236836
+extrapolation-shifted,far_spin | neural_forward,inc_MAE,1.3186166967292707,1.1250600310126628,1.5145463080539527
 extrapolation-shifted,far_spin | neural_forward,spin_skill,0.8932809325283663,,
 extrapolation-shifted,far_spin | neural_forward,inc_skill,0.8729497962012439,,
-extrapolation-shifted,far_spin | neural_tangent,spin_MAE,0.027412431303009528,0.022220218062413966,0.0331816726509877
-extrapolation-shifted,far_spin | neural_tangent,inc_MAE,1.1975003313609054,0.9734056458741056,1.438257666909579
+extrapolation-shifted,far_spin | neural_tangent,spin_MAE,0.027412431303009528,0.022227947564105222,0.03328247904880997
+extrapolation-shifted,far_spin | neural_tangent,inc_MAE,1.1975003313609054,0.9724168521957924,1.436101089293626
 extrapolation-shifted,far_spin | neural_tangent,spin_skill,0.8904730463625243,,
 extrapolation-shifted,far_spin | neural_tangent,inc_skill,0.8846194944096648,,
-extrapolation-shifted,far_spin | thin_plate_bounded,spin_MAE,0.132429723260927,0.11609639438214611,0.1504742364809831
-extrapolation-shifted,far_spin | thin_plate_bounded,inc_MAE,5.106774229871259,4.60335796325006,5.608735702271049
+extrapolation-shifted,far_spin | thin_plate_bounded,spin_MAE,0.132429723260927,0.1161777907478514,0.14989676608549007
+extrapolation-shifted,far_spin | thin_plate_bounded,inc_MAE,5.106774229871259,4.622008528256651,5.608949109543167
 extrapolation-shifted,far_spin | thin_plate_bounded,spin_skill,0.47087421763166004,,
 extrapolation-shifted,far_spin | thin_plate_bounded,inc_skill,0.5079565515371374,,
-extrapolation-shifted,far_spin | neural_forward_bounded,spin_MAE,0.132429723260927,0.11612577731827807,0.14984243649055354
-extrapolation-shifted,far_spin | neural_forward_bounded,inc_MAE,5.1125569081249616,4.6270156663614905,5.629818304183723
+extrapolation-shifted,far_spin | neural_forward_bounded,spin_MAE,0.132429723260927,0.11585440281289267,0.15026059120175558
+extrapolation-shifted,far_spin | neural_forward_bounded,inc_MAE,5.1125569081249616,4.6138128657362145,5.61063038691616
 extrapolation-shifted,far_spin | neural_forward_bounded,spin_skill,0.47087421763166004,,
 extrapolation-shifted,far_spin | neural_forward_bounded,inc_skill,0.5073993839747533,,
-extrapolation-shifted,far_inclination | cnn,spin_MAE,0.03304837717397359,0.02904404572746606,0.03710795102128627
-extrapolation-shifted,far_inclination | cnn,inc_MAE,9.656332651098985,8.90854532345023,10.419191053348493
+extrapolation-shifted,far_inclination | cnn,spin_MAE,0.03304837717397359,0.02912359934815216,0.037213093265962456
+extrapolation-shifted,far_inclination | cnn,inc_MAE,9.656332651098985,8.882039999556548,10.42894735160271
 extrapolation-shifted,far_inclination | cnn,spin_skill,0.6284108753789677,,
 extrapolation-shifted,far_inclination | cnn,inc_skill,0.6710421899699532,,
-extrapolation-shifted,far_inclination | thin_plate,spin_MAE,0.035076858703889116,0.028543789341670553,0.04193921347480039
-extrapolation-shifted,far_inclination | thin_plate,inc_MAE,2.2719860520055706,1.8136578619423442,2.7869475577210094
+extrapolation-shifted,far_inclination | thin_plate,spin_MAE,0.035076858703889116,0.02874194768084704,0.041919914542439436
+extrapolation-shifted,far_inclination | thin_plate,inc_MAE,2.2719860520055706,1.8020113991121156,2.7618529134506726
 extrapolation-shifted,far_inclination | thin_plate,spin_skill,0.6056030481733145,,
 extrapolation-shifted,far_inclination | thin_plate,inc_skill,0.9226013039224054,,
-extrapolation-shifted,far_inclination | neural_forward,spin_MAE,0.01751758058993689,0.014578517926234585,0.020694962995960218
-extrapolation-shifted,far_inclination | neural_forward,inc_MAE,1.9384006035444303,1.6743690158956412,2.2258620754152467
+extrapolation-shifted,far_inclination | neural_forward,spin_MAE,0.01751758058993689,0.014690727452459645,0.020703119376589214
+extrapolation-shifted,far_inclination | neural_forward,inc_MAE,1.9384006035444303,1.6734256642664538,2.229970990234429
 extrapolation-shifted,far_inclination | neural_forward,spin_skill,0.8030359432589839,,
 extrapolation-shifted,far_inclination | neural_forward,inc_skill,0.9339654048237117,,
-extrapolation-shifted,far_inclination | neural_tangent,spin_MAE,0.01249223774689116,0.010149728167814837,0.01510021029283377
-extrapolation-shifted,far_inclination | neural_tangent,inc_MAE,1.7455427471014444,1.3765597968684726,2.1350082367294636
+extrapolation-shifted,far_inclination | neural_tangent,spin_MAE,0.01249223774689116,0.010097233580395475,0.015069835153737348
+extrapolation-shifted,far_inclination | neural_tangent,inc_MAE,1.7455427471014444,1.3844771208383324,2.1329737134803928
 extrapolation-shifted,far_inclination | neural_tangent,spin_skill,0.8595398598700097,,
 extrapolation-shifted,far_inclination | neural_tangent,inc_skill,0.9405354040558066,,
-extrapolation-shifted,far_inclination | thin_plate_bounded,spin_MAE,0.09064777527750872,0.0775080425581089,0.10472261941445628
-extrapolation-shifted,far_inclination | thin_plate_bounded,inc_MAE,15.17030090149808,14.131671684899935,16.251246173151127
+extrapolation-shifted,far_inclination | thin_plate_bounded,spin_MAE,0.09064777527750872,0.07732558784114661,0.10443785012623406
+extrapolation-shifted,far_inclination | thin_plate_bounded,inc_MAE,15.17030090149808,14.12002188629746,16.246767194568736
 extrapolation-shifted,far_inclination | thin_plate_bounded,spin_skill,-0.019224855940590313,,
 extrapolation-shifted,far_inclination | thin_plate_bounded,inc_skill,0.483200388556861,,
-extrapolation-shifted,far_inclination | neural_forward_bounded,spin_MAE,0.09247694137223038,0.07948792000231159,0.10663557882480926
-extrapolation-shifted,far_inclination | neural_forward_bounded,inc_MAE,15.17030090149808,14.15675857019585,16.232923456035824
+extrapolation-shifted,far_inclination | neural_forward_bounded,spin_MAE,0.09247694137223038,0.07917167805657195,0.1066373432749159
+extrapolation-shifted,far_inclination | neural_forward_bounded,inc_MAE,15.17030090149808,14.136568661712005,16.26314962359888
 extrapolation-shifted,far_inclination | neural_forward_bounded,spin_skill,-0.039791621574679414,,
 extrapolation-shifted,far_inclination | neural_forward_bounded,inc_skill,0.483200388556861,,
-extrapolation-shifted,far_both | CNN minus neural_forward,spin_MAE_diff,0.07731902379127766,0.06505613288618635,0.09135978301569277
-extrapolation-shifted,far_both | CNN minus neural_forward,inc_MAE_diff,10.92778740219284,10.076294696019929,11.800976203738982
+extrapolation-shifted,far_both | CNN minus thin_plate,spin_MAE_diff,0.04282051915834824,0.028048853321944497,0.05721680307668815
+extrapolation-shifted,far_both | CNN minus thin_plate,inc_MAE_diff,9.679380828087295,8.864576696996286,10.48735438233159
+extrapolation-shifted,far_both | CNN minus neural_forward,spin_MAE_diff,0.07731902379127766,0.0647427573521855,0.09071490328509153
+extrapolation-shifted,far_both | CNN minus neural_forward,inc_MAE_diff,10.92778740219284,10.085206406711407,11.79145146301414
+extrapolation-shifted,far_both | CNN minus neural_tangent,spin_MAE_diff,0.08150365046408159,0.06749434669812673,0.09705247852618944
+extrapolation-shifted,far_both | CNN minus neural_tangent,inc_MAE_diff,10.868899269656492,10.0378254929678,11.704428795142059
+extrapolation-shifted,far_both | CNN minus thin_plate_bounded,spin_MAE_diff,-0.03477503862211223,-0.05403653650427069,-0.01772006328918724
+extrapolation-shifted,far_both | CNN minus thin_plate_bounded,inc_MAE_diff,-2.4867654691385646,-3.3800930744832836,-1.6351881217816435
+extrapolation-shifted,far_both | CNN minus neural_forward_bounded,spin_MAE_diff,-0.036237831389790726,-0.05641953632940037,-0.018107030318215984
+extrapolation-shifted,far_both | CNN minus neural_forward_bounded,inc_MAE_diff,-2.500189543656088,-3.432929605120693,-1.6696617543378314
 observed,M87* | CNN | EHT image,spin_z_vs_published,-6.6667639755542325,,
 observed,M87* | CNN | EHT image,inc_z_vs_published,-0.7650706763697872,,
 observed,M87* | Spline forward | EHT image,spin_z_vs_published,0.48786762309452447,,
