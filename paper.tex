@@ -14,15 +14,20 @@
 \usepackage{graphicx}
 \newcommand{\degree}{^{\circ}}
 \input{results/handout/summary.tex}
+\usepackage[capitalise,noabbrev]{cleveref}   % \cref{...} -> "Figure 1"; load after hyperref
+\setcounter{secnumdepth}{0}   % unnumbered (sub)sections; refer to them with \nameref{...}
 
 
 \newcommand{\s}{\text{ }}
 \newcommand{\Q}{\mathcal{Q}}   % Carter constant
+\newcommand{\R}{\mathcal{R}}   % radial potential
 \newcommand{\obs}{{\text{obs}}}
 \newcommand{\emit}{{\text{em}}}   % "emitted" subscript, changed to "emit" so bib would function correctly
 \newcommand{\fov}{{\text{fov}}}
 
-\title{Seeing Through the Blur: Machine Learning of Lensed Accretion Disk Images and Blackhole Spin Estimation}
+\DeclareMathOperator{\sn}{sn}
+
+\title{Seeing Through the Blur: Machine Learning of Lensed Accretion Disk Images and Black Hole Spin Estimation}
 \author{Aaron Barrios, Rafael Coca Salazar, Deniz Sarman, Alexandria Terry}
 \date{\today}
 
@@ -52,13 +57,13 @@ coverage. We also report exploratory estimates for M87* and Sgr~A*.
 The Event Horizon Telescope (EHT) has produced horizon-scale images of the
 supermassive black holes M87* and Sgr~A* \cite{EHT_M87_I, EHT_SgrA_I}. Near a
 black hole, strong gravitational lensing and relativistic motion of the
-surrounding gas shape the image: light that loops around the hole piles up
+surrounding gas shape the image: light that orbits around the hole piles up
 into a bright ring, and Doppler beaming makes the side of the flow moving
 toward the observer brighter. These features depend on the black hole spin $a$
 and the observer inclination $i$, so a sharp image of the emitting region
 could, in principle, constrain both \cite{GLM2020}.
 
-In practice, the data are far from a sharp image. At 230~GHz the EHT's longest
+In practice, the data are far from a sharp image. At 230~GHz, the EHT's longest
 baselines give a nominal resolution of about 25~$\mu$as, roughly 5--7
 gravitational radii for M87* and Sgr~A* \cite{EHT_M87_II}, so the thin
 lensed subrings predicted by theory are not resolved. The array also samples
@@ -70,18 +75,19 @@ approaches, CLEAN \cite{Hogbom1974} and regularized maximum likelihood (RML)
 methods \cite{Chael2016, Chael2018}, encode those assumptions through
 hand-chosen regularizers. Learned priors are an alternative and have been
 explored for black hole imaging and parameter inference
-\cite{vanderGucht2020, SunBouman2021, Medeiros2023}.
+\cite{vanderGucht2020, SunBouman2021, Medeiros2023}. It would appear, then, that
+machine learning (ML) techniques may be of use here. 
 
-We ask how well spin and inclination can be recovered from EHT-style images,
-and whether learned image restoration helps. We generate 625 synthetic images
-of an optically thin, equatorial accretion flow around a Kerr black hole using
-the model of Gralla, Lupsasca, and Marrone \cite{GLM2020} as implemented in
-AART \cite{AART2023}, scaled to Sgr~A* and sampled on a $25\times25$ grid of
-spins ($a\approx0.22$--$0.997$) and inclinations ($i\approx8^\circ$--$89^\circ$).
-Each image is degraded in two ways: convolution with a 20~$\mu$as Gaussian beam
-plus noise, as a simple idealization, and a simulated 2017 EHT observation
-followed by RML reconstruction with \texttt{ehtim} \cite{Chael2016, Chael2018},
-which is our main test case.
+In this paper, we explore this hypothesis by determining how well spin and inclination 
+can be recovered from EHT-style images, and whether learned image restoration helps.
+We generate 625 synthetic images of an optically thin, equatorial accretion flow
+around a Kerr black hole using the model of Gralla, Lupsasca, and Marrone 
+\cite{GLM2020} as implemented in AART \cite{AART2023}, scaled to Sgr~A* and sampled
+on a $25\times25$ grid of spins ($a\approx0.22$--$0.997$) and inclinations 
+($i\approx8^\circ$--$89^\circ$). Each image is degraded in two ways: convolution
+with a 20~$\mu$as Gaussian beam plus noise, as a simple idealization, and a simulated
+2017 EHT observation followed by RML reconstruction with \texttt{ehtim} 
+\cite{Chael2016, Chael2018}, which is our main test case.
 
 On EHT-style images we compare a convolutional neural network (CNN) with
 separate spin and inclination heads and spline forward inversion. The
@@ -109,16 +115,17 @@ from a different model. The simulated observations include thermal noise but
 assume perfect calibration, and they omit interstellar scattering and source
 variability. Test images lie between training images on the same grid, so
 errors inside the grid measure interpolation, and we test extrapolation
-separately. The observed sources have no ground truth. Our results are a
-controlled test of learned restoration and parameter estimation, not a forecast
-of performance on real EHT data.
+separately. The observed sources have no `ground truth'. In other words, our
+results are a controlled test of learned restoration and parameter estimation, 
+and as such unlikely to fully predict real EHT data.
 
-Section~2 describes image generation, Section~3 describes the degradation
-pipeline, Section~4 details the estimators and recovery model, and
-Section~5 presents the results.
+The rest of this paper is organized as follows: we describe the image generation model in
+\nameref{sec:generation}, the degradation pipeline in \nameref{sec:blurring}, the restoration and
+regression models in \nameref{sec:models}, and our findings in \nameref{sec:results}.
 
 %----------------------------------------------------------------------
 \section{Image Generation}
+\label{sec:generation}
 We use the optically thin equatorial model of Gralla, Lupsasca, and
 Marrone (GLM) \cite{GLM2020}, ray-traced with AART \cite{AART2023}.
 The model provides a controlled family of images labeled by spin and
@@ -156,7 +163,46 @@ We take \(\gamma=-3/2\), \(\mu=r_-\), and \(\sigma=1/2\).
  \label{fig:emission_profile}
 \end{figure}
 
-\subsection{Ray Tracing}
+\subsection{Ray tracing} %Wanna add a graphic for this
+\par Of course, all of this would be moot without some sort of way to calculate where the light was 
+crossing (our $r_n$). That is why we use AART: a ray tracing code developed by 
+the same aforementioned authors [ cite ]. We first start with our `camera' placed at an inclination angle 
+$i$ (relative to the spin axis), with a field of view $\fov$, and [ \# of pixels per blah ].
+Then for each pixel, AART follows a null geodesic\footnote{The path that light takes in spacetime} backwards
+from the camera. Rather than stepping the photon along its path, it uses closed-form solutions of the geodesic 
+equations to jump directly to each crossing of the equatorial plane, and sums up the contribution to the 
+(invariant) intensity from each crossing.
+
+\par We can describe this mathematically by first setting the coordinate system of the image, our [ Bardeen ]
+$\alpha$ and $\beta$ [ cite something ]. Given a specific coordinate $(\alpha, \beta)$ and assuming our 
+observing distance [ whatever it's called in the code but 
+in math form here ] $>>1$, we can derive two constants of motion,
+	$$p_\phi = -\alpha \sin i, \s\s \Q = \beta^2 + (\alpha^2 - a^2) \cos^2 i,$$
+the photon's angular momentum and Carter constant. The most convenient variable to work in---an analogue of 
+time $t$ in flat space---is the Mino time, defined by $d\sigma = d\tau/\Sigma$, with $\tau$ as the proper time.
+We can thus write our equations for motion in terms of the photon's radial and polar potentials as 
+	$$\left(\frac{dr}{d\sigma}\right)^2 = \R(r) = (r^2 + a^2 - ap_\phi)^2 - \Delta(r)(\Q + (p_\phi - a)^2)$$
+and 
+	$$\left(\frac{d\theta}{d\sigma}\right)^2 = \Theta(\theta) = \Q + a^2 \cos^2\theta - p_\phi^2 \cot^2\theta.$$
+The relevant position we're looking for is $r_n$, so we need to find at what (Mino) time $\theta=\pi/2$. 
+If we change variables with $\tilde{\mu} = \cos\theta$, then 
+	$$\left(\frac{d\tilde{\mu}}{d\sigma}\right)^2 = a^2(u_+ - \tilde{\mu}^2)(\tilde{\mu}^2 - u_-),$$
+which has the solution 
+	$$\tilde{\mu}(\sigma) = \sqrt{u_+} \sn\left(a\sqrt{-u_-} \sigma \pm \psi\right),$$
+where $u_+, -u_- > 0$ are the roots of [ blah ] and $\psi = blah$. When $\theta = \pi/2$, we have that
+	$$a\sqrt{-u_-} \sigma \pm \psi = 2K(k)m$$
+with $m \in \mathbb{Z}$, $k = u_+/u_-$, and $K$ as the complete elliptic integral of the first kind. Solving for the Mino 
+time at crossing,
+	$$\sigma_m = \frac{2Km \mp \psi}{a\sqrt{-u_-}},$$
+for $m = n + H(\beta)$\footnote{$H(\beta) = 1$ for $\beta \ge 0$, otherwise 0 (the Heaviside function)}. 
+
+If we combine the two potential equations together [ with something else ], we can find an equation for the Mino 
+time spent before reaching $r_n$ as 
+	$$\sigma_n = \int_{r_n}^\infty \frac{dr'}{\sqrt{\R(r')}}.$$
+Then we can [ explain the rest and figure out how to find $r_n$].
+
+% Let $r_1$, $r_2$, $r_3$, and $r_4$ be the roots of $\R$, where $i>j \implies r_i \ge r_j$, and similarly $u_\pm$ for $\Theta$. 
+
 AART traces null rays backward from a screen at inclination \(i\) to
 their equatorial crossings. For each crossing outside the horizon,
 it evaluates the radial emission profile and the frequency shift
@@ -176,16 +222,17 @@ motivates reporting the gap and exterior splits by grid level.
 
 %----------------------------------------------------------------------
 \section{Image Blurring}
+\label{sec:blurring}
 In this section, we are going to focus on how we are blurring our clean images. As a test, we are first going to apply Gaussian blurring. Then, to simulate what the Event Horizon Telescope actually observes, we will apply EHT-blurring. 
 
 \subsection{Gaussian Blurring}
-Before simulating the actual blurred images. First, we test our system by adidng Gauissina blurring and noise. We model by using a two-dimensional circular Gaussina as the point spread function (PSF):
+Before simulating the actual blurred images. First, we test our system by adding Gaussian blurring and noise. We model by using a two-dimensional circular Gaussian as the point spread function (PSF):
 
 $$
 G_\sigma(x,y)=\frac{1}{2\pi\sigma^2}
 \exp\left(-\frac{x^2+y^2}{2\sigma^2}\right).
 $$
-We use a Gaussin beam with a full width at half maximum (FWHM) of $20\,\mu\mathrm{as}$. Since each pixel corresponds to approxiametly $3.27\,\mu\mathrm{as}$, we obtain the standard deviation in pixel units: 
+We use a Gaussian beam with a full width at half maximum (FWHM) of $20\,\mu\mathrm{as}$. Since each pixel corresponds to approximately $3.27\,\mu\mathrm{as}$, we obtain the standard deviation in pixel units: 
 $$
 \sigma_{\mathrm{px}}
 =\frac{20}{2\sqrt{2\ln 2}\times3.27}
@@ -304,7 +351,7 @@ $$
 
 Where $L_X, L_Y, L_Z$ are the components of the original baseline; $\delta$, declination, is the angle between the astronomical object and the celestial equator; $H$, the hour angle, describes how far an astronomical object is angularly displaced from a reference meridian due to Earth's rotation.
 
-As $H$ changes, ecah baseline traces a curve in Fourier space. This process is called \textbf{Earth-rotation synthesis}. If there are $N$ telescopes, the number of possible baselines is 
+As $H$ changes, each baseline traces a curve in Fourier space. This process is called \textbf{Earth-rotation synthesis}. If there are $N$ telescopes, the number of possible baselines is 
 
 $$ N_{\mathrm{bl}}=\frac{N(N-1)}{2} $$
 
@@ -333,7 +380,7 @@ S(u,v)=
 \right].
 $$
 
-This function selectes the measured Fourier components and excludes the unmeasured ones. Therefore,
+This function selects the measured Fourier components and excludes the unmeasured ones. Therefore,
 
 $$
 V_{sampled} (u,v) = S(u,v)V(u,v)
@@ -403,7 +450,7 @@ In the ethim package,
 
 We use this dirty image and dirty beam structure.
 
-If we compare the dirty beam with the Gaussian PSF, we see that they serve the same mathematical purpose. However, they describe different imaging responses. Gaussian PSF is a simplified model, weheras the dirty beam is determined by the actual Fourier sampling and weighting of the interferometer.
+If we compare the dirty beam with the Gaussian PSF, we see that they serve the same mathematical purpose. However, they describe different imaging responses. Gaussian PSF is a simplified model, whereas the dirty beam is determined by the actual Fourier sampling and weighting of the interferometer.
 
 Where the equation for the Gaussian blurring uses the Gaussian function;  
 
@@ -428,7 +475,7 @@ Where $V_{ij}(t)$ is the true visibility between telescopes i and j; $V_{ij}^{ob
 
 We would measure the result of the Fourier transform formula for the visibility if the telescopes were perfect. 
 
-The interferometer measures the correlation between the electric field signals recieved by two telescopes. 
+The interferometer measures the correlation between the electric field signals received by two telescopes. 
 
 $$
 V_{ij}=\left\langle E_iE_j^*\right\rangle,
@@ -541,9 +588,9 @@ The first term measures how well the reconstructed image agrees with the observa
 
 The algorithm starts with an initial image and calculates its predicted visibilities. These visibilities are compared with the observed visibilities through a data-fitting term. Since we have missing terms in the Fourier components, many possible images can agree with the same observations. Therefore, there are additional regularization terms are introduced. These terms can encourage smoothness, similarity to the Gaussian structure, total flux density close to the specified value, etc. The algorithm iteratively adjusts the pixel intensities to minimize an objective function that combines the data-fitting term and the regularization terms.
 
-\subsubsection{How do you apply ehtim to the balck hole images?}
+\subsubsection{How do you apply ehtim to the black hole images?}
 
-Before using the package, there is a physical converison. The ray-traced images are calculated in units of the gravitational radius: 
+Before using the package, there is a physical conversion. The ray-traced images are calculated in units of the gravitational radius: 
 $$
 r_g=\frac{GM}{c^2}.
 $$
@@ -587,6 +634,7 @@ Refine and save: We lightly blur the fit to initialize the next round. After the
 
 %----------------------------------------------------------------------
 \section{Regression and Image Recovery}
+\label{sec:models}
 
 \subsection{Direct CNN and U-Net}
 The direct CNN takes an EHT-style image and predicts spin and inclination.
@@ -682,10 +730,11 @@ Both scores average over mostly empty image background. PSNR uses a fixed scale 
 normalizing each image by its own brightness, so brighter images score lower for the same
 relative error, and SSIM equals 1 wherever both images are empty. Neither measures whether
 the ring size and brightness asymmetry that carry the spin and inclination are preserved,
-so we also compare image fidelity with parameter error (Section~\ref{sec:results}).
+so we also compare image fidelity with parameter error (\nameref{sec:results}).
 
 %----------------------------------------------------------------------
 \section{Results}
+\label{sec:results}
 
 \paragraph{Random holdout and input swap.}
 Table~\ref{tab:recovery-regression} uses the same 94 test simulations

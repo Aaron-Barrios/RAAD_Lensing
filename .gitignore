@@ -33,3 +33,6 @@ eht_real/
 
 # Python bytecode
 __pycache__/
+
+# Rendered movie frames
+/raypaths/output/**/*.png
