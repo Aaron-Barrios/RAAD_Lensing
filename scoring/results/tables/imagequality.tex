@@ -1,0 +1,15 @@
+% Table 3: image quality against the clean reference.
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lcccc}
+\toprule
+Image & PSNR (dB) & 5th pct (dB) & SSIM & Min SSIM \\
+\midrule
+EHT-style input & 32.56 [31.74, 33.38] & 26.69 & 0.9234 [0.9197, 0.9271] & 0.8671 \\
+U-Net recovery & 46.91 [46.45, 47.34] & 42.07 & 0.9886 [0.9872, 0.9897] & 0.9589 \\
+\bottomrule
+\end{tabular}
+\caption{Image fidelity on the 94 test simulations (mean with 95\% bootstrap interval, then the 5th percentile of PSNR and the minimum SSIM).}
+\label{tab:imagequality}
+\end{table}
+

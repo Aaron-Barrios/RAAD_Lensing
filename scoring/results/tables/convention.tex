@@ -1,0 +1,18 @@
+% Table 6: effect of the averaging convention on the seed-averaged models.
+\begin{table}[h]
+\centering\small
+\begin{tabular}{llrrrr}
+\toprule
+& & \multicolumn{2}{c}{Spin MAE} & \multicolumn{2}{c}{Incl. MAE ($^\circ$)} \\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+Model & Input & Per seed & Ens.-first & Per seed & Ens.-first \\
+\midrule
+CNN & EHT-style & 0.00179 & 0.00137 & 0.172 & 0.149 \\
+CNN & U-Net recovered & 0.04471 & 0.04034 & 5.996 & 5.651 \\
+Neural forward & EHT-style & 0.00100 & 0.00093 & 0.061 & 0.059 \\
+Neural forward & U-Net recovered & 0.01910 & 0.01862 & 1.493 & 1.493 \\
+\bottomrule
+\end{tabular}
+\caption{MAE with each of the three seeds scored separately and then averaged (per seed), and with the three predictions averaged first (ens.-first). The conventions differ by up to about 25\% for the CNN, so models must be compared under the same one.}
+\label{tab:convention}\end{table}
+

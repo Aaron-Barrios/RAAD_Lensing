@@ -1,0 +1,24 @@
+% Table 5: observed sources compared with published values (consistency check, not accuracy).
+\begin{table}[h]
+\centering\small
+\begin{tabular}{lllrrrr}
+\toprule
+Source & Model & Input & Spin & $z_a$ & Incl. ($^\circ$) & $z_i$ \\
+\midrule
+M87$^*$ & CNN & EHT image & 0.567 & -6.7 & 14.68 & -0.8 \\
+M87$^*$ & Spline forward & EHT image & 0.924 & +0.5 & 9.74 & -2.3 \\
+M87$^*$ & Neural forward & EHT image & 0.975 & +1.5 & 9.47 & -2.3 \\
+M87$^*$ & CNN & U-Net recovery & 0.593 & -6.1 & 29.68 & +3.8 \\
+M87$^*$ & Spline forward & U-Net recovery & 0.856 & -0.9 & 10.14 & -2.1 \\
+M87$^*$ & Neural forward & U-Net recovery & 0.942 & +0.8 & 8.35 & -2.7 \\
+Sgr A$^*$ & CNN & EHT image & 0.732 & -2.8 & -1.85 & -- \\
+Sgr A$^*$ & Spline forward & EHT image & 0.833 & -1.1 & 8.11 & -- \\
+Sgr A$^*$ & Neural forward & EHT image & 0.935 & +0.6 & 8.11 & -- \\
+Sgr A$^*$ & CNN & U-Net recovery & 0.835 & -1.1 & 2.66 & -- \\
+Sgr A$^*$ & Spline forward & U-Net recovery & 0.854 & -0.8 & 8.11 & -- \\
+Sgr A$^*$ & Neural forward & U-Net recovery & 0.937 & +0.6 & 8.11 & -- \\
+\bottomrule
+\end{tabular}
+\caption{Model outputs for M87$^*$ and Sgr~A$^*$ with the distance from the published value in units of its quoted uncertainty ($z$). Published spin: $0.90\pm0.05$ (M87$^*$, twisted light) and $0.90\pm0.06$ (Sgr~A$^*$, outflow); M87$^*$ jet angle $17.2^\circ\pm3.3^\circ$. Published Sgr~A$^*$ spin values disagree, and the true parameters are unknown.}
+\label{tab:observed}
+\end{table}

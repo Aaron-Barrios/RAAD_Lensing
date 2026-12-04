@@ -1,0 +1,21 @@
+% Table 2: uncertainty and tail errors.
+\begin{table}[h]
+\centering\footnotesize
+\begin{tabular}{llcrrcrr}
+\toprule
+& & \multicolumn{3}{c}{Spin} & \multicolumn{3}{c}{Inclination} \\
+\cmidrule(lr){3-5}\cmidrule(lr){6-8}
+Model & Input & MAE 95\% CI & P95 & $<0.01$ & MAE 95\% CI ($^\circ$) & P95 ($^\circ$) & $<1^\circ$ \\
+\midrule
+CNN & EHT-style & [0.0015, 0.0021] & 0.0041 & 0.996 & [0.15, 0.20] & 0.34 & 0.996 \\
+CNN & U-Net recovered & [0.0401, 0.0492] & 0.0774 & 0.149 & [5.43, 6.55] & 10.57 & 0.131 \\
+Spline forward & EHT-style & [0.0012, 0.0018] & 0.0042 & 1.000 & [0.11, 0.16] & 0.40 & 1.000 \\
+Spline forward & U-Net recovered & [0.0156, 0.0243] & 0.0572 & 0.372 & [2.51, 3.21] & 6.10 & 0.138 \\
+Neural forward & EHT-style & [0.0008, 0.0012] & 0.0024 & 1.000 & [0.05, 0.07] & 0.15 & 1.000 \\
+Neural forward & U-Net recovered & [0.0159, 0.0225] & 0.0404 & 0.358 & [1.32, 1.67] & 2.91 & 0.344 \\
+\bottomrule
+\end{tabular}
+\caption{Percentile-bootstrap 95\% intervals for the MAE over test images, 95th-percentile absolute error (P95), and the share of predictions within a tolerance of 0.01 in spin or $1^\circ$ in inclination.}
+\label{tab:uncertainty}
+\end{table}
+
