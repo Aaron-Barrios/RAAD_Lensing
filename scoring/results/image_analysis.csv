@@ -1,0 +1,53 @@
+section,item,metric,value
+feature-error,flux,median_abs_error_eht,1.617734168846141e-09
+feature-error,flux,median_abs_error_unet,0.007367259249904112
+feature-error,flux,unet_closer_fraction,0.0
+feature-error,centroid_x,median_abs_error_eht,0.6426386972010125
+feature-error,centroid_x,median_abs_error_unet,0.07185204264517364
+feature-error,centroid_x,unet_closer_fraction,0.9893617021276596
+feature-error,centroid_y,median_abs_error_eht,0.7767875469554191
+feature-error,centroid_y,median_abs_error_unet,0.13399736741299006
+feature-error,centroid_y,unet_closer_fraction,1.0
+feature-error,rms_size,median_abs_error_eht,0.41110570971116056
+feature-error,rms_size,median_abs_error_unet,0.16575873650774486
+feature-error,rms_size,unet_closer_fraction,0.7021276595744681
+feature-error,ring_radius,median_abs_error_eht,0.24092248511505865
+feature-error,ring_radius,median_abs_error_unet,0.0046871800327730195
+feature-error,ring_radius,unet_closer_fraction,0.9042553191489362
+feature-error,asymmetry,median_abs_error_eht,0.0653296023422748
+feature-error,asymmetry,median_abs_error_unet,0.005908334390662066
+feature-error,asymmetry,unet_closer_fraction,0.9787234042553191
+asymmetry,low | clean,mean_abs_asymmetry,0.42647416919564096
+asymmetry,low | eht,mean_abs_asymmetry,0.3617125535850736
+asymmetry,low | recovered,mean_abs_asymmetry,0.42322037601529716
+asymmetry,mid | clean,mean_abs_asymmetry,0.7077608425629432
+asymmetry,mid | eht,mean_abs_asymmetry,0.6306950112116182
+asymmetry,mid | recovered,mean_abs_asymmetry,0.7099490270470143
+asymmetry,high | clean,mean_abs_asymmetry,0.8112384504332194
+asymmetry,high | eht,mean_abs_asymmetry,0.7697212272987038
+asymmetry,high | recovered,mean_abs_asymmetry,0.8056384029101876
+asymmetry,clean image vs true inclination,spearman,0.9757445069259127
+inclination-bias,CNN | eht | low,mean_signed_error_deg,-0.009028554393641712
+inclination-bias,CNN | eht | low,fraction_overestimated,0.3
+inclination-bias,CNN | eht | mid,mean_signed_error_deg,-0.036036259258372984
+inclination-bias,CNN | eht | mid,fraction_overestimated,0.30303030303030304
+inclination-bias,CNN | eht | high,mean_signed_error_deg,0.10166579780795039
+inclination-bias,CNN | eht | high,fraction_overestimated,0.6451612903225806
+inclination-bias,CNN | recovered | low,mean_signed_error_deg,9.176655950591357
+inclination-bias,CNN | recovered | low,fraction_overestimated,1.0
+inclination-bias,CNN | recovered | mid,mean_signed_error_deg,5.966279269771384
+inclination-bias,CNN | recovered | mid,fraction_overestimated,1.0
+inclination-bias,CNN | recovered | high,mean_signed_error_deg,1.865729542063795
+inclination-bias,CNN | recovered | high,fraction_overestimated,0.9032258064516129
+inclination-bias,SFI | eht | low,mean_signed_error_deg,0.04796590778275013
+inclination-bias,SFI | eht | low,fraction_overestimated,0.5666666666666667
+inclination-bias,SFI | eht | mid,mean_signed_error_deg,-0.0063970168965219254
+inclination-bias,SFI | eht | mid,fraction_overestimated,0.3939393939393939
+inclination-bias,SFI | eht | high,mean_signed_error_deg,-0.014059668525515778
+inclination-bias,SFI | eht | high,fraction_overestimated,0.4838709677419355
+inclination-bias,SFI | recovered | low,mean_signed_error_deg,2.1080071688278506
+inclination-bias,SFI | recovered | low,fraction_overestimated,0.9333333333333333
+inclination-bias,SFI | recovered | mid,mean_signed_error_deg,3.344866278583544
+inclination-bias,SFI | recovered | mid,fraction_overestimated,1.0
+inclination-bias,SFI | recovered | high,mean_signed_error_deg,3.0484592265553254
+inclination-bias,SFI | recovered | high,fraction_overestimated,0.9354838709677419
