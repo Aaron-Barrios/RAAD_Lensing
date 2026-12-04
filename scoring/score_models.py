@@ -190,13 +190,14 @@ def extrapolation_scores(path, tag):
             add(f'extrapolation-{tag}', f'{reg} | {m}', 'inc_MAE', e_['inc'], *e_['inc_ci'])
             add(f'extrapolation-{tag}', f'{reg} | {m}', 'spin_skill', e_['spin_skill'])
             add(f'extrapolation-{tag}', f'{reg} | {m}', 'inc_skill', e_['inc_skill'])
-    # paired CNN vs neural forward search on far_both
+    # paired differences on far_both: CNN minus each other method (positive = the method is better)
     g1 = per[(per.method == 'cnn') & (per.region == 'far_both')].sort_values('simulation_id')
-    g2 = per[(per.method == 'neural_forward') & (per.region == 'far_both')].sort_values('simulation_id')
-    for col, nm in [('spin_abs_error', 'spin'), ('inclination_abs_error_deg', 'inc')]:
-        diff = g1[col].values - g2[col].values
-        lo, hi = boot(diff)
-        add(f'extrapolation-{tag}', 'far_both | CNN minus neural_forward', nm + '_MAE_diff', diff.mean(), lo, hi)
+    for m in METHODS[1:]:
+        g2 = per[(per.method == m) & (per.region == 'far_both')].sort_values('simulation_id')
+        for col, nm in [('spin_abs_error', 'spin'), ('inclination_abs_error_deg', 'inc')]:
+            diff = g1[col].values - g2[col].values
+            lo, hi = boot(diff)
+            add(f'extrapolation-{tag}', f'far_both | CNN minus {m}', nm + '_MAE_diff', diff.mean(), lo, hi)
     return out
 
 
@@ -321,6 +322,20 @@ L.append('\\caption{Model outputs for M87$^*$ and Sgr~A$^*$ with the distance fr
          'M87$^*$ jet angle $17.2^\\circ\\pm3.3^\\circ$. Published Sgr~A$^*$ spin values disagree, and the true parameters are unknown.}')
 L.append('\\label{tab:observed}\n\\end{table}')
 open(os.path.join(args.out, 'scorecard_tables.tex'), 'w').write('\n'.join(L) + '\n')
+# one file per table, so the paper can \\input each where it is discussed
+import re
+os.makedirs(os.path.join(args.out, 'tables'), exist_ok=True)
+chunks, cur = [], None
+for item in L:
+    if item.startswith('% Table'):
+        cur = [item]
+        chunks.append(cur)
+    elif cur is not None:
+        cur.append(item)
+for ch in chunks:
+    text = '\n'.join(ch) + '\n'
+    name = re.search(r'\\label\{tab:([a-z]+)\}', text).group(1)
+    open(os.path.join(args.out, 'tables', name + '.tex'), 'w').write(text)
 print('wrote scorecard_tables.tex and scorecard_results.csv in', os.path.abspath(args.out))
 
 # ---------------------------------------------------------------- paper macros
