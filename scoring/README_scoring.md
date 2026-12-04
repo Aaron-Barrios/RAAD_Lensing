@@ -102,5 +102,4 @@ All on the 94 held-out test simulations unless stated.
 ## AI acknowledgment
 
 This script and document were prepared with the assistance of Claude (Anthropic). The author
-chose the scoring metrics and directed the content. Claude wrote the code and this document.
-The author is responsible for the final content.
+chose the scoring metrics and directed the content. The author is responsible for the final content.
