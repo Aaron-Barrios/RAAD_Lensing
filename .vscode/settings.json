@@ -33,6 +33,12 @@
         "**/*.out": true,
         "**/*.synctex.gz": true
     },
+    "[latex]": {
+        "editor.insertSpaces": true,
+        "editor.detectIndentation": false,
+        "editor.tabSize": 4,
+        "editor.rulers": [88]
+    },
     "[python]": {
         "editor.insertSpaces": false,
         "editor.detectIndentation": false,
