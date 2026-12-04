@@ -1,0 +1,248 @@
+% ======================================================================
+% Section 5: Results  (draft; numbers are generated from scoring/results/*.csv)
+%
+% Needs from the preamble: booktabs, graphicx, xcolor, amsmath.
+% Needs from Section 4: definitions of the estimators used below, with these short names:
+%   CNN (reference), SFI (spline forward inversion), NFI (whitened neural forward inversion),
+%   NGS (neural grid search, used only in the extrapolation study, with its bounded and tangent variants).
+% Tables are \input from scoring/results/tables/; figures from scoring/results/figures/.
+% ======================================================================
+\section{Results}\label{sec:results}
+
+\subsection{Evaluation protocol}\label{sec:protocol}
+All estimators are scored on the same 94 held-out simulations. The CNN is the reference. We compare each
+other estimator with it in the same way, and we do not rank the estimators beyond what these comparisons show.
+Besides the CNN, we evaluate the spline forward inversion (SFI) and the whitened neural forward inversion (NFI)
+on the random holdout, and the neural grid search (NGS) and its variants in the extrapolation study, where
+all estimators are refit on each training rectangle.
+
+\paragraph{Metrics.} The mean absolute error (MAE) averages $|\hat{y}-y|$ over test simulations, in units of
+spin for $a$ and degrees for $i$. For the two estimators with three seeds (CNN and NFI), each seed is scored
+and the three MAEs are averaged. Averaging the three seed predictions first, as the released benchmark does for
+the NFI, gives a lower MAE for the CNN and changes one comparison (Section~\ref{sec:holdout} and
+Table~\ref{tab:convention}). The skill score is
+$1-\mathrm{MAE}/\mathrm{MAE}_{\mathrm{ref}}$, where the reference predicts the grid median (spin
+0.794, inclination $60^\circ$) and has MAEs of 0.152 and $17.7^\circ$. Intervals are 95\% percentile bootstrap intervals over test
+simulations (10{,}000 resamples). A paired difference is the estimator's per-simulation error minus the
+CNN's, averaged over simulations, so a negative value means a smaller error than the CNN. Because test
+simulations lie between training simulations on the same grid, Sections~\ref{sec:holdout}--\ref{sec:where}
+measure interpolation, and Section~\ref{sec:extrapolation} tests extrapolation. The bootstrap treats test
+simulations as independent although neighboring grid points are correlated, so the intervals are indicative.
+
+\subsection{Random holdout}\label{sec:holdout}
+On EHT-style input all three regressors recover both parameters closely (Table~\ref{tab:scorecard}).
+The CNN reaches an MAE of 0.00179 in spin and $0.172^\circ$ in inclination, the SFI
+0.00146 and $0.136^\circ$, and the NFI 0.00100 and $0.061^\circ$. These are
+skill scores of 0.988, 0.990 and 0.993 in spin and
+0.990, 0.992 and 0.997 in inclination for the CNN, SFI and NFI.
+Every prediction of the SFI and the NFI lies within 0.01 in spin and $1^\circ$ in inclination of the truth;
+the CNN's (simulation, seed) predictions fall within them for 99.6\% in spin and
+99.6\% in inclination (Table~\ref{tab:uncertainty}).
+
+Relative to the CNN, the SFI's paired difference is $-0.00033$ in spin ($[-0.00062,\,-0.00004]$) and
+$-0.036^\circ$ in inclination ($[-0.067,\,-0.005]^\circ$). Both intervals exclude zero, but only barely.
+The NFI's paired differences are $-0.00079$ ($[-0.00103,\,-0.00056]$) and $-0.111^\circ$
+($[-0.136,\,-0.088]^\circ$), and its differences from the SFI are $-0.00046$ ($[-0.00076,\,-0.00016]$) and
+$-0.075^\circ$ ($[-0.102,\,-0.049]^\circ$). Scoring each CNN seed separately, the order of the MAEs is therefore NFI, SFI, CNN
+in both parameters, with the CNN--SFI gap the smallest. That gap depends on how the CNN is scored. If its
+three seed predictions are averaged first, the CNN improves to 0.00137 and $0.149^\circ$,
+which is below the SFI's 0.00146 in spin and above its $0.136^\circ$ in inclination, while the NFI
+(0.00093 and $0.059^\circ$) stays lowest in both. The single-fit SFI therefore beats a typical single CNN
+seed, and does not clearly beat an ensemble of three.
+
+\input{scoring/results/tables/scorecard.tex}
+\input{scoring/results/tables/uncertainty.tex}
+\input{scoring/results/tables/convention.tex}
+
+\subsection{Input swap: U-Net recovery}\label{sec:recovery}
+We next pass the U-Net recovery of each test image, instead of the EHT-style image, to the same fixed
+estimators (the lower rows of Table~\ref{tab:scorecard}). Image fidelity improves
+(Section~\ref{sec:fidelity}), but all three estimators get worse. The CNN's MAE rises to 0.04471 in
+spin and $5.996^\circ$ in inclination, a factor of 25 and 35; the SFI's rises to
+0.01966 and $2.854^\circ$, a factor of 13 and 21; and the NFI's to
+0.01910 and $1.493^\circ$, a factor of 19 and 25. The three
+estimators respond differently, however. Against the CNN, the SFI's paired difference is $-0.0250$
+($[-0.0310,\,-0.0191]$) in spin and $-3.14^\circ$ ($[-3.84,\,-2.43]^\circ$) in inclination, and the NFI's is
+$-0.0256$ ($[-0.0301,\,-0.0211]$) and $-4.50^\circ$ ($[-5.03,\,-3.99]^\circ$). The NFI and SFI do not
+differ detectably in spin ($-0.0006$, $[-0.0037,\,0.0025]$), while the NFI's inclination error is
+lower ($-1.36^\circ$, $[-1.64,\,-1.09]^\circ$). The skill scores after recovery fall to
+0.706 and 0.660 for the CNN, 0.871 and 0.838 for the SFI,
+and 0.874 and 0.915 for the NFI.
+
+The information in the recovered images is not lost. A CNN trained on recovered images, a supplementary
+checkpoint in the repository, reaches a spin MAE of 0.00269 and an inclination MAE of $0.257^\circ$ in the
+project handout (we did not re-score it here), close to the EHT-trained CNN on EHT-style input. The increase
+therefore reflects a mismatch between the images the estimators were trained on and the images they are
+given, not a loss of information. Section~\ref{sec:where} shows that the added error is systematic.
+
+\subsection{Image fidelity}\label{sec:fidelity}
+The U-Net improves the image on every test simulation (Table~\ref{tab:imagequality}). The mean PSNR rises from
+32.56~dB ($[31.74,\,33.38]$) to 46.91~dB ($[46.45,\,47.34]$) and the mean SSIM from
+0.9234 ($[0.9197,\,0.9271]$) to 0.9886 ($[0.9872,\,0.9897]$) \cite{Wang2004}. The weakest cases improve as well:
+the fifth percentile of the PSNR rises from 26.7 to 42.1~dB and the lowest SSIM from
+0.867 to 0.959. About 77\% of the pixels are dark, with intensity below 1\% of
+the clean image's peak. These pixels carry only 5\% of the squared error of the EHT-style images
+and 16\% of the U-Net's, so both metrics average over an image that is mostly empty. They describe
+the whole picture, not the ring alone.
+
+\paragraph{Variation across the grid.} The PSNR of the EHT-style images falls steeply with inclination, from
+37.2 to 32.5 to 28.2~dB across thirds of the inclination range, and the
+logarithm of the clean image's peak brightness alone explains 95\% of its variance
+(Figure~\ref{fig:fidelity}). Brighter, more concentrated images score lower for the same relative error. The
+U-Net narrows the spread (48.1, 47.9 and 44.7~dB) and gains most where its
+input is worst. The SSIM varies the other way for the inputs (0.910, 0.918 and
+0.942) and is nearly flat after recovery, so the two metrics disagree about which images are hard.
+
+\paragraph{Image features.} We also measure simple features of each image against the clean image (lengths in
+units of the gravitational radius, one pixel being 0.625 of it). The median error of the ring radius falls from
+0.241 for the EHT-style images to 0.005 for the recovery, that of the
+left--right brightness asymmetry from 0.065 to 0.006, of the centroid (horizontal
+and vertical) from 0.64 and 0.78 to 0.07 and
+0.13, and of the RMS size from 0.41 to 0.17. The recovery is closer
+to the clean image on 90\% of simulations for the ring radius, 98\% for the
+asymmetry and 70\% for the size. The EHT-style images understate the asymmetry (mean
+absolute value 0.36, 0.63 and 0.77 across inclination thirds, against
+0.43, 0.71 and 0.81 for the clean images), and the U-Net restores it
+(0.42, 0.71 and 0.81). The asymmetry is nearly a function of inclination
+in these simulations (Spearman $\rho=0.98$), so it cannot be separated from inclination in this data.
+
+\input{scoring/results/tables/imagequality.tex}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{scoring/results/figures/fidelity_maps.png}
+  \caption{Image fidelity of the EHT-style input and the U-Net recovery across the grid. Each square is one of
+  the 94 test simulations at its true spin and inclination.}
+  \label{fig:fidelity}
+\end{figure}
+
+\subsection{Where the errors occur}\label{sec:where}
+We group the test simulations into thirds of the true inclination (about 30 each, spanning
+$8^\circ$--$52^\circ$, $54^\circ$--$73^\circ$ and $75^\circ$--$89^\circ$) and into thirds of the true spin
+(Figure~\ref{fig:errormaps} and Table~\ref{tab:groups}). On EHT-style input the errors are small and vary across the three groups by less than a factor of
+1.9 for every estimator and both parameters. After recovery they are not. The CNN's inclination error is largest at low
+inclination, $9.2^\circ$, $6.0^\circ$ and $2.9^\circ$ across the three
+groups, and its per-simulation error is almost monotonic in the true inclination (Spearman
+$\rho=-0.95$). The NFI follows the same ordering at a smaller scale ($1.83^\circ$,
+$1.48^\circ$ and $1.18^\circ$). The SFI does not ($2.11^\circ$,
+$3.34^\circ$ and $3.05^\circ$, $\rho=0.10$), and at high inclination its error
+is slightly larger than the CNN's in both parameters. In spin, the errors after recovery decrease with the
+true spin for all three estimators, most strongly for the SFI and the NFI.
+
+The errors after recovery are one-sided (Table~\ref{tab:groups}). The mean signed inclination error of the CNN is
+$9.2^\circ$, $6.0^\circ$ and $1.9^\circ$ in the three groups, with the inclination
+overestimated for 100\%, 100\% and 90\% of the simulations. For the SFI the
+signed errors are $2.1^\circ$, $3.3^\circ$ and $3.0^\circ$ (overestimated for 93\%,
+100\% and 94\%), and for the NFI $1.8^\circ$, $1.4^\circ$ and
+$1.0^\circ$ (100\%, 91\% and 77\%). On EHT-style input the mean signed errors
+of the CNN are all within $\pm$0.10 degrees. The recovery thus pushes all three inclination
+estimates upward. This is consistent with the brightness asymmetry: the blur lowers the asymmetry of the
+EHT-style training images, the U-Net restores it, and a regressor trained on the blurred images would read the
+stronger asymmetry as a higher inclination. We have not tested this explanation, and the U-Net also changes
+the sharpness and adds faint speckle.
+
+Image fidelity does not predict parameter accuracy. The U-Net's PSNR is highest at low and mid inclination,
+where the CNN's errors after recovery are largest; the Spearman correlation between the U-Net's PSNR and the
+CNN's inclination error is $\rho=0.67$, so better-restored images have larger errors.
+
+\begin{table}[htbp]
+  \centering\small
+  \begin{tabular}{llrrrrrr}
+  \toprule
+  & & \multicolumn{3}{c}{Spin MAE} & \multicolumn{3}{c}{Inclination MAE ($^\circ$)}\\
+  \cmidrule(lr){3-5}\cmidrule(lr){6-8}
+  Estimator & Group by true inclination & Low & Mid & High & Low & Mid & High\\
+  \midrule
+  CNN & after recovery & 0.063 & 0.050 & 0.021 & 9.2 & 6.0 & 2.9\\
+  SFI & after recovery & 0.025 & 0.012 & 0.022 & 2.1 & 3.3 & 3.1\\
+  NFI & after recovery & 0.029 & 0.013 & 0.015 & 1.8 & 1.5 & 1.2\\
+  \bottomrule
+  \end{tabular}
+  \caption{Mean absolute error after U-Net recovery, grouped by thirds of the true inclination (30, 33 and 31
+  test simulations). CNN and NFI values average over seeds.}
+  \label{tab:groups}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\textwidth]{scoring/results/figures/error_maps.png}
+  \caption{Absolute error in spin (top) and inclination (bottom) across the grid for the three estimators,
+  on EHT-style input (left three columns) and on the U-Net recovery (right three). Each square is one of
+  the 94 test simulations. The color scale is shared within each row and logarithmic.}
+  \label{fig:errormaps}
+\end{figure}
+
+\subsection{Extrapolation}\label{sec:extrapolation}
+In the extrapolation study every estimator is refit on a training rectangle, the central block of the
+grid or a block shifted from it, and then scored on EHT-style images of simulations outside it
+(Figure~\ref{fig:sketch}). The comparison uses the 64 simulations in each case that lie at least three grid
+levels beyond the rectangle along both axes. We report the CNN, the SFI, the NGS, the NGS with a tangent
+extension at the rectangle's edge, and the bounded versions of the SFI and NGS, which search only the training
+rectangle. Inside the training rectangle all estimators are accurate: the CNN's inclination MAE is
+$0.19^\circ$ and $0.21^\circ$ for the central and shifted rectangles, the SFI's $0.14^\circ$ and
+$0.18^\circ$, and the NGS's $0.12^\circ$ and $0.13^\circ$.
+
+Far outside the rectangle the CNN's errors rise to 0.176 in spin and $11.7^\circ$ in
+inclination (central) and 0.134 and $12.8^\circ$ (shifted) (Table~\ref{tab:extrapolation}).
+The SFI reaches 0.131 and $4.9^\circ$ (central) and 0.091 and
+$3.1^\circ$ (shifted), and the NGS 0.096 and $3.3^\circ$ and 0.056 and
+$1.9^\circ$. The paired improvement over the CNN in inclination (the CNN's error minus the method's) is
+$6.8^\circ$ for the SFI ($[5.9,\,7.7]^\circ$) and $8.4^\circ$ for the NGS ($[7.6,\,9.2]^\circ$)
+on the central rectangle, and $9.7^\circ$ ($[8.9,\,10.5]^\circ$) and $10.9^\circ$
+($[10.1,\,11.8]^\circ$) on the shifted one. In spin the SFI and NGS also have smaller errors than the CNN, but
+spin remains hard for every method: the best skill score in spin is 0.79, against
+0.93 in inclination for the same estimator and rectangle.
+
+The bounded versions do worse than the CNN, with inclination errors of $16.9^\circ$ (SFI) and
+$16.6^\circ$ (NGS) on the central rectangle and $15.3^\circ$ and $15.3^\circ$ on the shifted one.
+The advantage of the unbounded searches therefore comes from allowing the search to leave the training
+rectangle. Restricting the search to it removes the advantage. Both rectangles show the same pattern, but
+there are only two rectangles and 64 simulations in each, so these results show the behavior for these
+splits, not a general rate of degradation.
+
+\input{scoring/results/tables/extrapolation.tex}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.95\textwidth]{scoring/results/figures/extrapolation_sketch.png}
+  \caption{The extrapolation test. The shaded block is the training rectangle in the (spin, inclination)
+  plane. Orange points are the 64 test simulations at least three grid levels beyond it along both axes;
+  gray points are the other test simulations.}
+  \label{fig:sketch}
+\end{figure}
+
+\subsection{Buffered gaps}\label{sec:gaps}
+\textcolor{red}{[TODO: buffered-gap results. The gap predictions (results/eht-gap/*/predictions.csv) are not in
+the repository yet. Score them with the same script, then replace the two placeholder rows of the stress
+table and add one paragraph here, comparing each estimator with the CNN in the same way.]}
+
+\subsection{Observed sources}\label{sec:observed}
+We apply the estimators to the archived EHT reconstructions of M87* and Sgr~A*, on the image and on its U-Net
+recovery (Table~\ref{tab:observed}). The true parameters and clean references are unknown, so these are
+predictions, not accuracy measurements. For M87*, published values include a spin of $0.90\pm0.05$
+\cite{Tamburini2020} and a jet angle of $17.2^\circ\pm3.3^\circ$ \cite{Mertens2016}; for Sgr~A*, a spin of
+$0.90\pm0.06$ from the outflow method \cite{Daly2024}, an upper limit near 0.1 from stellar orbits
+\cite{Fragione2020}, and an inclination below $30^\circ$ in a promising subset of EHT models
+\cite{EHT_SgrA_V}. Published spins for Sgr~A* disagree with one another, so the $z$ values in the table are a
+consistency check against the outflow value and not a score.
+
+The estimators differ widely. For M87*, the CNN's spin is 0.567 on the image and 0.593
+on the recovery, against 0.924 and 0.856 for the SFI and 0.975 and
+0.942 for the NFI. The SFI's and NFI's inclinations ($9.7^\circ$ and $9.5^\circ$ on the
+image) lie below the jet angle by 2.3 and 2.3 standard deviations, a comparison
+that assumes the jet and the spin axis are aligned. For Sgr~A*, the SFI and NFI inclinations sit at the lower
+inclination bound of the catalog, $8.11^\circ$, for both inputs, so they carry no information beyond ``at or
+below the bound''. The CNN's inclination for Sgr~A* is negative on the image ($-1.85^\circ$), which is outside
+the physical range. Neither the in-grid accuracy nor the extrapolation results guarantee performance on real
+reconstructions, which differ from our simulations in ways we do not model.
+
+\input{scoring/results/tables/observed.tex}
+
+\subsection{Summary of the comparison}\label{sec:summary}
+On the random holdout all three regressors are accurate, with differences between them that are small
+relative to their skill over the reference and clearest for the NFI. Passing the U-Net's output to estimators
+trained on EHT-style images raises the error of all three, mostly as a one-sided overestimate of the
+inclination, which is largest for the CNN. Far outside the training rectangle the CNN's inclination error is
+roughly 2 to 4 times that of the SFI, while spin remains difficult for every method.
+Restricting the search of the forward-model estimators to the training rectangle removes this advantage.
+The results for observed sources vary with the estimator and remain exploratory.
