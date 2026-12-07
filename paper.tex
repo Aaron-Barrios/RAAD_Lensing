@@ -2,7 +2,7 @@
 
 \usepackage[margin=1in]{geometry}
 \usepackage{amsmath,amssymb}
-\usepackage{booktabs}
+\usepackage{booktabs,tabularx,array}
 \usepackage{xcolor}
 \usepackage{hyperref}
 \hypersetup{
@@ -14,8 +14,21 @@
 \usepackage{graphicx}
 \newcommand{\degree}{^{\circ}}
 \input{results/handout/summary.tex}
-% \cref{...} -> "Figure 1"; load after hyperref
-\usepackage[capitalise,noabbrev]{cleveref}
+\input{results/handout/regression-rows.tex}
+\input{results/handout/reconstruction-rows.tex}
+\input{results/handout/recovery-trained-cnn.tex}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\mseven}{M87\ensuremath{^\ast}}
+\newcommand{\sgra}{Sgr~A\ensuremath{^\ast}}
+% Keep each imported exhibit and caption together in the discussion.
+\makeatletter
+\newenvironment{paperexhibit}[1]{%
+  \par\addvspace{0.4\intextsep}%
+  \noindent\begin{minipage}{\linewidth}\centering\def\@captype{#1}%
+}{%
+  \end{minipage}\par\addvspace{0.4\intextsep}%
+}
+\makeatother
 % unnumbered (sub)sections; refer to them with \nameref{...}
 \setcounter{secnumdepth}{0}
 
@@ -100,14 +113,14 @@ image. We measure restoration with PSNR and SSIM and parameter estimation with m
 absolute error (MAE). The main comparison uses 94 held-out simulations. We also apply
 the models to archived EHT reconstructions of M87* and Sgr~A*.
 
-On the random holdout the CNN reaches \cnnEhtSpin{} in spin MAE and \cnnEhtInclination{}
-in inclination. The spline reaches \forwardEhtSpin{} and \forwardEhtInclination{}. U-Net
-recovery raises mean PSNR from \meanPsnrInput{} to \meanPsnrRecovered~dB and mean SSIM
-from \meanSsimInput{} to \meanSsimRecovered{}, while raising parameter MAE for both
-fixed estimators. Catalogs fitted separately on central and shifted training rectangles
-also yield lower MAE than the corresponding CNNs on simulations far outside both
-training ranges, though absolute errors rise substantially. Predictions for observed
-sources vary with the model and input and remain exploratory.
+On the random holdout, averaging the errors across three CNN fits gives \cnnEhtSpin{}
+in spin MAE and \cnnEhtInclination{} in inclination. The spline reaches \forwardEhtSpin{}
+and \forwardEhtInclination{}. U-Net recovery raises mean PSNR from \meanPsnrInput{} to
+\meanPsnrRecovered~dB and mean SSIM from \meanSsimInput{} to \meanSsimRecovered{}, while
+raising parameter MAE for both fixed estimators. On the exterior tests, the spline gives
+lower MAE than the corresponding CNNs when its search extends beyond the training
+rectangles. Absolute errors rise substantially outside the training ranges. Predictions
+for observed sources vary with the model and input and remain exploratory.
 
 Our setup has important limitations. The training data come from a single emission model
 with fixed emission parameters, and we do not test on images from a different model. The
@@ -164,7 +177,7 @@ The radial emission profile [ cite people ] used is
         {\sqrt{(r-\mu)^2+\sigma^2}},
     \]
 with the parameters $\gamma, \mu, \sigma$ setting the asymmetry, location, and width of
-the profile (see \cref{fig:emission_profile} for more).
+the profile (see Figure~\ref{fig:emission_profile} for more).
 
 \begin{figure}[htbp]
     \centering
@@ -186,7 +199,7 @@ of time. We use AART \cite{AART2023} to implement the following process.
 the BH spin axis), with a field of view $\fov = 40M$\footnote{About $209 \mu$as for
 Sgr~A*.}, and a pixel width of $dx_0 = 0.1M$. Then Bardeen's $\alpha$ and $\beta$ 
 \cite{Bardeen1973} label the corresponding $x$ and $y$ grid of pixels, as in 
-\cref{fig:camera}. 
+Figure~\ref{fig:camera}.
 
 \begin{figure}[htbp]
     \centering
@@ -779,169 +792,12 @@ round, we normalize and save the reconstructed image. \\
 
 
 %----------------------------------------------------------------------
-\section{Regression and Image Recovery}
-\label{sec:models}
-
-\subsection{Direct CNN and U-Net}
-The direct CNN takes an EHT-style image and predicts spin and inclination. Three
-convolution stages use 16, 32, and 64 output channels, respectively, and reduce spatial
-dimensions by average pooling. Two prediction heads read the shared features. We
-standardize each parameter with its training mean and standard deviation, train with the
-mean squared error over the two standardized targets, and select a checkpoint by
-validation loss. We fit three CNNs with different seeds and average their absolute
-errors when reporting MAE. For an observed image we report the mean of their three
-parameter estimates.
-
-For image recovery, a separate U-Net maps the same EHT-style inputs to their paired
-clean images. It uses skip connections at three spatial scales and is selected on
-validation reconstruction loss. The CNN and U-Net use the median peak intensity of the
-clean training images as a fixed input scale. We score restoration with the mean
-per-image PSNR and SSIM in these scaled units, with data range one.
-
-\subsection{Spline Forward Inversion}
-
-\paragraph{Feature extraction.}
-Let \(I_j\) be an EHT-style simulation with known parameters \(y_j=(a_j,i_j)\). Scale
-its intensities by the median clean training peak, crop the central \(40\times40\)
-pixels, and average each nonoverlapping \(2\times2\) block. Flatten the result to
-\(x_j\in \mathbb R^{400}\). With the training mean \(\mu_x\) and the 24 leading
-principal directions \(V\), the feature vector is
-\[
-    z_j=V^\top(x_j-\mu_x).
-\]
-The PCA mean and basis are fitted only on training reconstructions. The same transform
-encodes the validation, test, recovered, and observed images. The random split contains
-437 training, 94 validation, and 94 test simulation IDs.
-
-\paragraph{The forward map.}
-For each coordinate in \(y_j\), let \(\ell\) and \(d\) be its training minimum and span.
-Write \(u_j=(y_j-\ell)\oslash d\) with componentwise division. The thin-plate spline
-maps normalized parameters \(u\) to the 24-dimensional feature space,
-\[
-    g(u)=b+B u+\sum_{j=1}^{N} w_j\phi(\lVert u-u_j\rVert_2),
-    \qquad \phi(r)=r^2\log r,\quad\phi(0)=0 .
-\]
-For \(K_{jk}=\phi(\lVert u_j-u_k\rVert_2)\), \(P_j=(1,u_{j1},u_{j2})\), and the matrix
-of scores \(Z\), the coefficients solve \((K+\lambda I)W+PA=Z\) and \(P^\top W=0\). The
-value \(\lambda\) controls how closely the fit follows training features. Each fit uses
-one smoothing value for all output coordinates.
-
-\paragraph{Catalog search and validation.}
-On the random split we evaluate \(g\) once on a \(401\times401\) uniform lattice over
-the training rectangle. For query features \(z\), we return the lattice point that
-minimizes the weighted Euclidean distance
-\[
-    \lVert D_p(g(u)-z)\rVert_2,\qquad
-    D_p=\operatorname{diag}\bigl(\max(\sigma_k,10^{-12})^{-p}\bigr),
-\]
-where \(\sigma_k\) is the training standard deviation of PCA component \(k\). The
-catalog is indexed for nearest-neighbor search. We choose
-\(\lambda\in\{10^{-7},10^{-5},10^{-3}\}\) and \(p\in\{0,0.25,0.50\}\) by minimizing the
-sum of the validation MAEs divided by their respective training spans. The selected
-setting has \(\lambda=10^{-3}\) and \(p=0\). The returned point is converted back to
-spin and degrees and is bounded by the catalog. Each input receives one deterministic
-estimate.
-
-\subsection{Image fidelity metrics}
-We score the U-Net against the clean image of the same simulation with two standard
-measures \cite{Wang2004}. Both are computed on intensities divided by the median peak of
-the clean training images, so the nominal data range is $L=1$.
-
-The peak signal-to-noise ratio expresses the mean squared error over the $P=64^2$ pixels
-on a decibel scale,
-\begin{equation}
-    \mathrm{PSNR}(C,V)=10\log_{10}\frac{L^{2}}{\max[\mathrm{MSE}(C,V),\,10^{-20}]},\qquad
-    \mathrm{MSE}(C,V)=\frac{1}{P}\sum_{p=1}^{P}(C_p-V_p)^{2},
-\end{equation}
-where $C$ is the clean reference and $V$ the image being scored. Ten decibels correspond
-to a tenfold reduction in squared error. We average the per-image values.
-
-The structural similarity index compares local brightness, contrast and structure,
-\begin{equation}
-    \mathrm{SSIM}(C,V)=\frac{1}{|\mathcal{P}|}\sum_{p\in\mathcal{P}}
-    \frac{(2\mu_C\mu_V+c_1)(2\sigma_{CV}+c_2)}{(\mu_C^{2}+\mu_V^{2}+c_1)(\sigma_C^{2}+\sigma_V^{2}+c_2)},
-\end{equation}
-with local means, variances and covariance computed in an $11\times11$ Gaussian window
-($\sigma=1.5$ pixels) centered on each of the $54\times54$ interior pixels
-$\mathcal{P}$, and $c_1=(0.01L)^2$, $c_2=(0.03L)^2$. SSIM equals 1 for identical images.
-
-Both scores average over mostly empty image background. PSNR uses a fixed scale rather
-than normalizing each image by its own brightness, so brighter images score lower for
-the same relative error, and SSIM equals 1 wherever both images are empty. Neither
-measures whether the ring size and brightness asymmetry that carry the spin and
-inclination are preserved, so we also compare image fidelity with parameter error
-(\nameref{sec:results}).
-
-%----------------------------------------------------------------------
-\section{Results}
-\label{sec:results}
-
-\paragraph{Random holdout and input swap.}
-Table~\ref{tab:recovery-regression} uses the same 94 test simulations throughout. The
-spline's paired MAE improvement over the CNN has nominal 95\% bootstrap intervals of
-\pairedSpin{} in spin and \pairedInclination{} in inclination, resampling test IDs
-conditional on the fitted models. Both parameter estimators were fitted on EHT-style
-images. Passing a U-Net recovery to the fixed estimators raises errors for both, even
-though mean PSNR and SSIM improve.
-
-\begin{table}[htbp]
-    \centering
-    \begin{tabular}{llrr}
-    \toprule
-    Estimator & Input & Spin MAE & Inclination MAE \\
-    \midrule
-    CNN & EHT-style & \cnnEhtSpin & \cnnEhtInclination \\
-    CNN & U-Net recovery & \cnnRecoveredSpin & \cnnRecoveredInclination \\
-    Spline forward inversion & EHT-style & \forwardEhtSpin & \forwardEhtInclination \\
-    Spline forward inversion & U-Net recovery & \forwardRecoveredSpin & \forwardRecoveredInclination \\
-    \bottomrule
-    \end{tabular}
-    \caption{Held-out parameter accuracy before and after recovery.}
-    \label{tab:recovery-regression}
-\end{table}
-
-\paragraph{Buffered gaps and exterior tests.}
-The gap experiments withhold three consecutive test levels in one parameter and exclude
-the adjacent levels on either side from fitting. Validation uses a second buffered band.
-For true extrapolation, we fit on two training rectangles and evaluate cases at least
-three simulation grid levels beyond the rectangle along both axes. Each split uses its
-own fitted models and validation choices. The two exterior runs allow the spline catalog
-to extend toward \(0\leq a\leq1\) and \(0\degree\leq i\leq90\degree\).
-Table~\ref{tab:spline-stress} shows the error increase outside the sampled domain. These
-tests share the same simulator and archived observation protocol as the random split.
-
-\begin{table}[htbp]
-    \centering
-    \begin{tabular}{lrrrrr}
-    \toprule
-    & & \multicolumn{2}{c}{CNN} & \multicolumn{2}{c}{Spline inversion}\\
-    \cmidrule(lr){3-4}\cmidrule(lr){5-6}
-    Test panel & Images & Spin & Inclination & Spin & Inclination\\
-    \midrule
-    \stressrows
-    \bottomrule
-    \end{tabular}
-    \caption{MAE for the buffered gaps and far exterior cases.}
-    \label{tab:spline-stress}
-\end{table}
-
-\paragraph{Observed EHT images.}
-Using the archived orientations, the spline estimates \forwardMseven{} for M87* and
-\forwardSgra{} for Sgr~A*. Applying it to the U-Net outputs gives
-\forwardMsevenRecovered{} and \forwardSgraRecovered{}, respectively. In both views,
-Sgr~A* lands at the lower inclination bound of \(8.11\degree\). This is the best match
-available on the bounded catalog. The real sources have unknown true parameters and lack
-a paired clean reference, so these outputs provide neither a parameter accuracy
-measurement nor a restoration validation.
-
-
-
-
+\input{report/paper-ml.tex}
 
 %----------------------------------------------------------------------
 \bibliographystyle{unsrt}
 \bibliography{references}
-\section{AI Acknowledgments}
+\section*{AI Acknowledgments}
 
 
 \end{document}

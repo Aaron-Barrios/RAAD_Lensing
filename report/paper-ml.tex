@@ -1,0 +1,476 @@
+\section{Models and Training}\label{sec:models}
+The dataset pairs \(64\times64\) clean and EHT-style images for 625 simulations on a \(25\times25\) grid of dimensionless spin \(a\) and inclination \(i\). Inclination is the angle from the rotation axis to the line of sight. Clean images supply the U-Net targets and a separate CNN baseline.
+
+\begin{paperexhibit}{figure}
+  \includegraphics[width=0.57\linewidth]{figures/handout/manuscript/training-pair.pdf}
+  \caption{Training simulation 549 (\(a=0.954\), \(i=8.11\degree\)). Both panels use the archived field of view and one linear scale for the stored intensity.}
+  \label{fig:clean-and-eht}
+\end{paperexhibit}
+
+The random split assigns 437 simulation IDs to training, 94 to validation, and 94 to testing, keeping both versions together. Training determines the fitted models and preprocessing statistics. Validation selects settings, and the held-out test set evaluates them. Separate gap and exterior splits test training coverage.
+
+Regression and recovery use the same image-intensity scale. For each experiment, let \(\mathcal T_{\rm train}\) contain its training IDs and let \(I^{\rm clean}_{mp}\) be the raw clean intensity of image \(m\) at pixel \(p\). Divide each raw image \(X_n^{\rm raw}\) by the median peak intensity of the clean training images,
+\begin{equation}
+\label{eq:intensity-scaling}
+ X_n=\frac{X_n^{\rm raw}}{s_I},\qquad
+ s_I=\operatorname*{median}_{m\in\mathcal T_{\rm train}}\left[\max_p I^{\rm clean}_{mp}\right].
+\end{equation}
+The random split gives \(s_I=0.0178534724\). We apply the same factor to EHT-style inputs and clean images, including the U-Net targets.
+
+\subsection{Regression}\label{sec:regression}
+A convolutional neural network (CNN) predicts spin and inclination directly from a scaled EHT-style image. Spline forward inversion matches features of that image to a catalog to estimate the same parameters.
+
+For image \(n\), let \(y_{na}=a_n\) be its spin and \(y_{ni}=i_n\) its inclination in degrees. For each target \(t\in\{a,i\}\), the CNN standardizes the labels using the training mean \(\mu_t\) and population standard deviation \(s_t\). The spline maps the training range to \([0,1]\) using the training minimum \(\ell_t\) and span \(d_t=\max_{m\in\mathcal T_{\rm train}} y_{mt}-\ell_t\).
+\begin{equation}
+\label{eq:parameter-normalization}
+ \underbrace{\tilde y_{nt}=\frac{y_{nt}-\mu_t}{s_t}}_{\text{CNN standardization}},
+ \qquad
+ \underbrace{u_{nt}=\frac{y_{nt}-\ell_t}{d_t}}_{\text{spline range scaling}}.
+\end{equation}
+For each experiment, these statistics come from its training set and are reused for validation and testing.
+
+\paragraph{Parameter-error metrics.}
+Let \(T\) contain the evaluation IDs and \(\hat y^{(s)}_{nt}\) be fit \(s\)'s prediction in the original target units. Mean absolute error (MAE) scores \(S\) fits separately or scores their ensemble mean,
+\begin{equation}
+\label{eq:per-fit-mae}
+  \operatorname{MAE}^{\rm fit}_t=\frac{1}{|T|S}
+       \sum_{n\in T}\sum_{s=1}^{S}|\hat y^{(s)}_{nt}-y_{nt}|,
+  \qquad
+  \operatorname{MAE}^{\rm ens}_t=\frac{1}{|T|}
+       \sum_{n\in T}\left|\frac1S\sum_{s=1}^{S}\hat y^{(s)}_{nt}-y_{nt}\right|.
+\end{equation}
+Lower MAE is better. Spin MAE is dimensionless and inclination MAE is in degrees. The main CNN comparisons use per-fit MAE (\(S=3\)). The spline supplies one prediction per image.
+
+\subsubsection{Direct CNN regression}
+The CNN maps a scaled EHT-style image to spin and inclination. Three convolution stages use 16, 32, and 64 output channels. Each stage applies two \(3\times3\) convolutions with stride 1 and padding 1, four-group normalization, and ReLU, followed by \(2\times2\) average pooling. After a final average pool, a shared dense layer feeds two prediction heads. The model has 139{,}730 trainable parameters.
+
+\begin{paperexhibit}{figure}
+  \includegraphics[width=1\linewidth]{figures/handout/visualkeras-cnn.png}
+  \caption{CNN architecture. Image shapes are height, width, and channels. Each prediction head uses a 16-unit ReLU layer and a single output.}
+  \label{fig:cnn}
+\end{paperexhibit}
+
+With learned parameter vector \(\theta\), the CNN predicts \(f_{\theta,t}(X_n)\) in standardized units. For a mini-batch of image IDs \(B\), the loss compares these predictions with the standardized labels \(\tilde y_{nt}\) from equation~\eqref{eq:parameter-normalization},
+\begin{equation}
+\label{eq:cnn-loss}
+  \mathcal L_{\rm CNN}(\theta;B)
+  =\frac{1}{2|B|}\sum_{n\in B}\sum_{t\in\{a,i\}}
+    \bigl(f_{\theta,t}(X_n)-\tilde y_{nt}\bigr)^2 .
+\end{equation}
+The checkpoint with the lowest validation loss is used for testing. Predictions are returned to physical units as \(\hat y_{nt}=\mu_t+s_t f_{\theta,t}(X_n)\). Appendix~\ref{app:training} gives the layer diagrams and AdamW update.
+
+\subsubsection{Spline forward inversion}
+We fit a thin-plate spline to predict image features from spin and inclination. The name refers to the bending energy of a thin elastic plate, which gives the mathematical form of the smoothness penalty~\cite{Bookstein1989}. A global quadratic has constant curvature for each feature across the parameter plane. The spline can vary that curvature across the plane while penalizing bending. For an unseen image, we compare its measured features with the catalog predictions and return the spin and inclination of the closest match.
+
+Crop the scaled EHT-style image \(j\) to its central \(40\times40\) pixels, average nonoverlapping \(2\times2\) blocks, and flatten to \(x_j\in\mathbb R^{400}\). Subtract the training mean vector \(\mu_x\) and project onto the 24 leading principal directions in the columns of \(V\). Here \(m\) indexes pooled pixels and \(k\) indexes features,
+\begin{equation}
+\label{eq:pca-projection}
+ z_j=V^\top(x_j-\mu_x)\in\mathbb R^{24},\qquad
+ z_{jk}=\sum_{m=1}^{400}V_{mk}(x_{jm}-\mu_{x,m}) .
+\end{equation}
+The same training mean and basis encode validation, test, recovered, and observed images.
+
+\begin{samepage}
+For training image \(j\), the vector \(u_j=(u_{ja},u_{ji})^\top\) holds its range-scaled spin and inclination from equation~\eqref{eq:parameter-normalization}. The \(N\) training pairs \((u_j,z_j)\) link these coordinates to the PCA features. At a normalized coordinate \(u\in\mathbb R^2\), the spline predicts features using the intercept \(b\in\mathbb R^{24}\), linear map \(B\in\mathbb R^{24\times2}\), and radial coefficient vectors \(w_j\in\mathbb R^{24}\),
+\begin{equation}
+\label{eq:spline-map}
+ g(u)=b+B u+\sum_{j=1}^{N}w_j\,\phi(\|u-u_j\|_2),\qquad
+ \phi(r)=r^2\log r,\quad \phi(0)=0 .
+\end{equation}
+\end{samepage}
+On the random split (\(N=437\)), fitting balances squared error against the training PCA scores with a roughness penalty weighted by \(\lambda\). We cache predictions on a \(401\times401\) grid spanning the training bounds. For measured features \(z_\star\), choose
+\begin{equation}
+\label{eq:catalog-match}
+ \hat u=\underset{u\in\mathcal G}{\operatorname{argmin}}
+      \left\|D_p\bigl(g(u)-z_\star\bigr)\right\|_2,\qquad
+ D_p=\operatorname{diag}\!\left(\max(\sigma_k,10^{-12})^{-p}\right),
+\end{equation}
+Here \(\mathcal G\) is the catalog grid, \(\sigma_k\) is the training standard deviation of feature \(k\), and \(p\) controls distance weighting. Validation selects smoothing \(\lambda=10^{-3}\) and equal weighting (\(p=0\)). For each target \(t\), convert the matched coordinate \(\hat u_t\) back to the original units with \(\hat y_t=\ell_t+d_t\hat u_t\). Appendix~\ref{app:spline} gives the coefficient system and validation scores.
+
+\subsection{Recovery}\label{sec:recovery}
+The U-Net predicts a clean image from the scaled EHT-style input. We pass the recovered images to both fixed regressors described in \nameref{sec:regression} to test whether recovery improves their parameter estimates.
+
+\subsubsection{U-Net architecture and training}
+The encoder downsamples to an \(8\times8\) bottleneck. Its decoder upsamples to \(64\times64\), concatenating the corresponding encoder features at each scale. A final \(1\times1\) convolution returns one intensity per pixel. The network has 98{,}185 trainable parameters.
+
+\begin{paperexhibit}{figure}
+  \includegraphics[width=1\linewidth]{figures/handout/visualkeras-unet.png}
+  \caption{U-Net architecture. Yellow blocks mark stride-2 average pooling or \(2\times2\) transposed convolutions. Teal junctions concatenate skip and upsampled features. Shapes give height, width, and channels.}
+  \label{fig:unet}
+\end{paperexhibit}
+
+Let \(\psi\) be the U-Net's learned parameter vector. At pixel \(p\) of image \(n\), \(C_{np}\) is the scaled clean target and \(R_{\psi,p}(X_n)\) is the prediction from scaled input \(X_n\). With \(P=64^2\) pixels and a mini-batch of image IDs \(B\), the loss is
+\begin{equation}
+\label{eq:unet-loss}
+  \mathcal L_{\rm U\text{-}Net}(\psi;B)
+  =\frac{1}{|B|P Q}\sum_{n\in B}\sum_{p=1}^{P}
+      \bigl(R_{\psi,p}(X_n)-C_{np}\bigr)^2,\qquad
+  Q=\frac{\sum_{n\in\mathcal T_{\rm train}}\sum_{p=1}^{P} C_{np}^2}
+           {|\mathcal T_{\rm train}|P}.
+\end{equation}
+The scalar \(Q\) averages squared clean intensities over all training images and pixels. Validation and testing reuse this value. The benchmark uses the seed-0 checkpoint selected by validation loss.
+
+\paragraph{Image-fidelity metrics.}
+Let \(C\) be the scaled clean image and \(V\) the scaled EHT-style input or the U-Net recovery, which is already on the scale of the clean target. For \(P=64^2\) pixels, mean squared error (MSE) measures pixel differences. Normalized MSE divides by the training power \(Q\) in equation~\eqref{eq:unet-loss},
+\begin{equation}
+\label{eq:pixel-mse}
+  \operatorname{MSE}(C,V)=\frac{1}{P}\sum_{p=1}^{P}(C_p-V_p)^2,
+  \qquad
+  \operatorname{MSE}_{\rm norm}(C,V)=\frac{\operatorname{MSE}(C,V)}{Q}.
+\end{equation}
+Smaller values indicate less pixel error. Peak signal-to-noise ratio (PSNR) expresses the same error on a decibel scale, with a fixed data range of one,
+\begin{equation}
+\label{eq:psnr}
+  \operatorname{PSNR}(C,V)=10\log_{10}\!\left(
+    \frac{1}{\max(\operatorname{MSE}(C,V),10^{-20})}\right)\ \mathrm{dB}.
+\end{equation}
+Higher PSNR means less pixel error. An MSE of \(10^{-4}\) gives \(40~\mathrm{dB}\). Above the numerical floor, a \(10~\mathrm{dB}\) gain corresponds to one tenth the pixel MSE.
+
+SSIM compares local brightness, contrast, and structure. The weighted means \(\mu_C,\mu_V\), variances \(\sigma_C^2,\sigma_V^2\), and covariance \(\sigma_{CV}\) are computed separately for each full \(11\times11\) window in \(\mathcal W\)\,\cite{Wang2004},
+\begin{equation}
+\label{eq:ssim}
+  \operatorname{SSIM}(C,V)=\frac{1}{|\mathcal W|}\sum_{w\in\mathcal W}
+  \underbrace{\frac{2\mu_C\mu_V+c_1}{\mu_C^2+\mu_V^2+c_1}}_{\text{brightness}}
+  \underbrace{\frac{2\sigma_{CV}+c_2}{\sigma_C^2+\sigma_V^2+c_2}}_{\text{contrast and structure}} .
+\end{equation}
+Constants \(c_1=0.01^2\) and \(c_2=0.03^2\) stabilize the score for dark or flat patches. Identical images yield an SSIM of \(1\). We average per-image PSNR and SSIM across each partition. Appendix~\ref{app:metrics} gives the window weights and full summaries.
+
+\section{Results}\label{sec:results}
+\subsection{Image recovery and parameter estimation}
+Figure~\ref{fig:recovery-example} shows the U-Net recovery for a held-out example.
+
+\begin{paperexhibit}{figure}
+  \includegraphics[width=0.76\linewidth]{figures/handout/simulations.pdf}
+  \caption{One held-out simulation on a shared intensity scale. The scores compare the recovery with the clean image.}
+  \label{fig:recovery-example}
+\end{paperexhibit}
+Both fidelity metrics improve on all 94 test images. Mean PSNR rises from \meanPsnrInput{} to \meanPsnrRecovered~dB and SSIM rises from \meanSsimInput{} to \meanSsimRecovered{}. Parameter errors rise for both fixed regressors (Figure~\ref{fig:recovery-comparison}). The recovery-trained CNN reaches \recoveryTrainedInclination{} on the same recoveries.
+
+\begin{paperexhibit}{figure}
+  \includegraphics[width=0.89\linewidth]{figures/handout/manuscript/recovery-comparison.pdf}
+  \caption{Results on the 94 random-split test images. Panel (a) uses the paired clean images as references. An exact match has zero MSE and ideal PSNR \(+\infty\). Both panels use the same CPU recoveries.}
+  \label{fig:recovery-comparison}
+\end{paperexhibit}
+
+\begin{paperexhibit}{table}
+  \caption{Test spin and inclination MAE for EHT-style and recovered inputs.}
+  \label{tab:recovery-regression}
+  \begin{tabularx}{\linewidth}{@{}YYll@{}}
+\toprule
+\textbf{Model} & \textbf{Input} & \textbf{Spin MAE} & \textbf{Inclination MAE}\\
+\midrule
+EHT-trained CNN & EHT-style & \cnnEhtSpin & \cnnEhtInclination\\
+EHT-trained CNN & Recovered & \cnnRecoveredSpin & \cnnRecoveredInclination\\
+Recovery-trained CNN & Recovered & \recoveryTrainedSpin & \recoveryTrainedInclination\\
+Spline inversion & EHT-style & \forwardEhtSpin & \forwardEhtInclination\\
+Spline inversion & Recovered & \forwardRecoveredSpin & \forwardRecoveredInclination\\
+\bottomrule
+\end{tabularx}
+  \par\smallskip
+  {\small\raggedright CNN MAE averages absolute errors across the 94 test images and three fits. The spline gives one estimate per image. All recovered-input rows use the same archived CPU recoveries.\par}
+\end{paperexhibit}
+
+\subsection{Random holdout, gaps, and extrapolation}
+On the 94 EHT-style random-holdout images, the spline has lower MAE than the per-fit CNN on both targets. For per-fit CNN minus spline MAE, the paired 95\% bootstrap intervals are \pairedSpin{} for spin and \pairedInclination{} for inclination. These intervals resample test IDs with the fits held fixed. Averaging the CNN predictions first reverses the spin ranking (ensemble \(0.00137\), spline \forwardEhtSpin{}). The spline retains a lower inclination MAE (\forwardEhtInclination{} versus \(0.149\degree\)).
+
+In the gap tests, three consecutive grid levels for one parameter are withheld from fitting, with a buffer on either side. In the exterior tests, each model is refit on a central or shifted rectangle. Scored exterior cases lie at least three grid levels beyond the fitting rectangle on both axes. The exterior benchmark clips CNN predictions to the physical range (\(0\leq a\leq1\), \(0\degree\leq i\leq90\degree\)). The extended spline catalog reaches toward those limits, and the bounded catalog stops at the fitting rectangle.
+
+\begin{paperexhibit}{figure}
+  \includegraphics[width=1\linewidth]{figures/handout/stress-splits.pdf}
+  \caption{Gap and extrapolation splits. Spin increases to the right and inclination increases upward. The dark pink cells mark the simulations scored in Table~\ref{tab:stress-results}.}
+  \label{fig:stress-splits}
+\end{paperexhibit}
+
+\begin{paperexhibit}{table}
+  \caption{Spin and inclination MAE on EHT-style stress-test images. Exterior rows use the extended spline catalog unless marked bounded.}
+  \label{tab:stress-results}
+  \begin{tabularx}{\linewidth}{@{}Yrrrrr@{}}
+\toprule
+ & & \multicolumn{2}{c}{\textbf{CNN}} & \multicolumn{2}{c}{\textbf{Spline inversion}}\\
+\cmidrule(lr){3-4}\cmidrule(lr){5-6}
+\textbf{Test panel} & \textbf{Images} & \textbf{Spin} & \textbf{Incl.} & \textbf{Spin} & \textbf{Incl.}\\
+\midrule
+\stressrows
+Central exterior (bounded spline) & 64 & 0.17609 & \(11.700\degree\) & 0.20001 & \(16.851\degree\)\\
+Shifted exterior (bounded spline) & 64 & 0.13360 & \(12.780\degree\) & 0.16838 & \(15.267\degree\)\\
+\bottomrule
+\end{tabularx}
+  \par\smallskip
+  {\small\raggedright CNN errors in the table are scored per fit. Ensemble spin and inclination MAE are \(0.00210/0.499\degree\) on the spin gap and \(0.00198/0.471\degree\) on the inclination gap.\par}
+\end{paperexhibit}
+
+On 20 held-out cases inside each rectangle, inclination MAE is \(0.19\degree\) and \(0.21\degree\) for the CNN and \(0.14\degree\) and \(0.18\degree\) for the spline. On the far exterior cases, the spline's advantage depends on extending the catalog. The bounded spline has higher MAE than the CNN for both targets in both rectangles.
+
+% Controlled-blur comparison: report/extrapolation_challenge_assets/far_both_comparison.svg
+In a separate experiment with controlled image blur and noise, we compared the thin-plate spline with a global quadratic for each PCA feature using the same feature representation and catalog search. On cases far outside both training axes, the spline gave lower inclination MAE on the central and shifted splits. The errors were \(2.10\degree\) and \(1.99\degree\) for the spline, compared with \(5.03\degree\) and \(4.53\degree\) for the quadratic. The quadratic gave lower spin MAE on both splits, \(0.088\) and \(0.048\) compared with \(0.106\) and \(0.061\) for the spline.
+
+\subsection{Exploratory estimates for observed sources}
+We apply the fitted models to archived EHT reconstructions of \mseven{} and \sgra{} and to their U-Net recoveries. Figure~\ref{fig:observed-recovery} shows the two pairs. The sources have unknown true labels and no clean reference images.
+
+\begin{paperexhibit}{figure}
+  \includegraphics[width=0.84\linewidth]{figures/handout/observed.pdf}
+  \caption{Observed EHT reconstructions and their U-Net recoveries. Each source uses a common display scale across input and output. The \mseven{} input is the archived fiducial image. The \sgra{} input averages 48 reconstructions.}
+  \label{fig:observed-recovery}
+\end{paperexhibit}
+
+\begin{paperexhibit}{table}
+  \caption{Observed-source estimates before and after U-Net recovery.}
+  \label{tab:observed-input-swap}
+  \begin{tabularx}{\linewidth}{@{}Yll@{}}
+\toprule
+\textbf{Model and input} & \textbf{\mseven{} \((a,i)\)} & \textbf{\sgra{} \((a,i)\)}\\
+\midrule
+EHT-trained CNN, EHT & \cnnMseven & \cnnSgra\\
+EHT-trained CNN, recovered & \cnnMsevenRecovered & \cnnSgraRecovered\\
+Spline inversion, EHT & \forwardMseven & \forwardSgra\\
+Spline inversion, recovered & \forwardMsevenRecovered & \forwardSgraRecovered\\
+\bottomrule
+\end{tabularx}
+  \par\smallskip
+  {\small\raggedright The CNN rows average predictions across three fits. An unconstrained CNN head can return a negative angle. The spline reaches the \(8.11\degree\) lower inclination boundary for \sgra{} with either input. Lower inclinations and spin magnitudes below \(0.2154\) are outside the search. Table~\ref{tab:observed-comparison} gives published comparisons.\par}
+\end{paperexhibit}
+
+\subsection{Limitations}
+The random holdout measures interpolation within one simulation family. The exterior tests probe greater separation from the training data, and the spline's advantage there depends on extending its search catalog beyond the fitting region. Tests on another emission family and on inputs with additional observational effects would establish how well these results transfer. For M87* and Sgr~A*, the estimates vary with the model and input. Those estimates remain exploratory because the true parameters and clean reference images are unknown.
+
+\clearpage
+\appendix
+\setcounter{secnumdepth}{2}
+\numberwithin{equation}{section}
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+\renewcommand{\theHequation}{appendix.\thesection.\arabic{equation}}
+\renewcommand{\theHfigure}{appendix.\thesection.\arabic{figure}}
+\renewcommand{\theHtable}{appendix.\thesection.\arabic{table}}
+\section{Architecture and optimization details}\label{app:training}
+\subsection{CNN and U-Net stages}
+\begin{paperexhibit}{figure}
+  \includegraphics[width=1\linewidth]{figures/handout/visualkeras-conv-stage.png}
+  \caption{First CNN convolution stage. Each stage has two \(3\times3\) convolutions with stride 1 and padding 1, each followed by four-group normalization and \(\operatorname{ReLU}(x)=\max(0,x)\). A \(2\times2\) average pool halves the spatial size. The stages have 16, 32, and 64 output channels.}
+  \label{fig:cnn-stage}
+\end{paperexhibit}
+
+\begin{paperexhibit}{figure}
+  \includegraphics[width=1\linewidth]{figures/handout/unet-encoder-block.png}
+  \caption{U-Net encoder detail. Each padded convolution preserves spatial size and is followed by group normalization with four groups and ReLU. The stage saves \(16\times16\times32\) features for the skip connection and pools them to \(8\times8\times32\) for the bottleneck. The other encoder stages repeat the same pattern.}
+  \label{fig:unet-encoder}
+\end{paperexhibit}
+
+\begin{paperexhibit}{figure}
+  \includegraphics[width=1\linewidth]{figures/handout/unet-decoder-block.png}
+  \caption{U-Net decoder detail. A transposed convolution upsamples the bottleneck to \(16\times16\times32\). Concatenating the saved encoder features doubles the channel count to 64. The two-convolution block returns 32 channels at the same resolution. After the last decoder stage, a \(1\times1\) convolution returns one intensity per pixel.}
+  \label{fig:unet-decoder}
+\end{paperexhibit}
+
+\subsection{AdamW}
+The archived EHT CNN and U-Net use mini-batches of 32. At update \(t\), let \(B_t\) be the batch and \(\vartheta_{t-1}\) the current parameter vector of either network. Write \(g_t=\nabla_\vartheta\mathcal L(\vartheta_{t-1};B_t)\) for its batch-loss gradient. AdamW tracks the gradient and its elementwise square \(g_t^{\odot2}\) in the vectors \(m_t\) and \(v_t\), then corrects for zero initialization to obtain \(\hat m_t\) and \(\hat v_t\)\,\cite{Loshchilov2019},
+\begin{equation}
+\label{eq:adamw-moments}
+ \begin{aligned}
+ m_t&=\beta_1m_{t-1}+(1-\beta_1)g_t,&
+ v_t&=\beta_2v_{t-1}+(1-\beta_2)g_t^{\odot2},\\
+ \hat m_t&=\frac{m_t}{1-\beta_1^t}, &
+ \hat v_t&=\frac{v_t}{1-\beta_2^t},\qquad m_0=v_0=0 .
+ \end{aligned}
+\end{equation}
+and applies decoupled weight decay,
+\begin{equation}
+\label{eq:adamw-update}
+ \vartheta_t=(1-\gamma\lambda_{\rm wd})\vartheta_{t-1}
+          -\gamma\,\frac{\hat m_t}{\sqrt{\hat v_t}+\epsilon} .
+\end{equation}
+Operations on the moment vectors are elementwise. The scalar learning rate is \(\gamma=10^{-3}\), weight decay is \(\lambda_{\rm wd}=10^{-4}\), the moment decay factors are \(\beta_1=0.9\) and \(\beta_2=0.999\), and \(\epsilon=10^{-8}\) stabilizes the denominator.
+
+\section{Spline features and validation}\label{app:spline}
+Crop rows and columns 12 through 51 from the raw input \(I_j=X_j^{\rm raw}\), using zero-based indices. With output row and column \(p,q\in\{0,\dots,19\}\) and within-block offsets \(r,s\in\{0,1\}\), the pooled pixels are
+\begin{equation}
+\label{eq:average-pooling}
+ P_j[p,q]=\frac{1}{4s_I}\sum_{r=0}^{1}\sum_{s=0}^{1}
+ I_j[12+2p+r,\,12+2q+s].
+\end{equation}
+The \(N\) flattened vectors define the training mean and centered matrix,
+\begin{equation}
+\label{eq:pca-centering}
+ \mu_x=\frac{1}{N}\sum_{j=1}^{N}x_j,\qquad
+ X=\begin{bmatrix}
+ (x_1-\mu_x)^\top\\[-1mm]\vdots\\(x_N-\mu_x)^\top
+ \end{bmatrix}\in\mathbb R^{N\times400}.
+\end{equation}
+The columns of \(V\) are the eigenvectors of \(X^\top X\) associated with the 24 largest eigenvalues.
+
+\begin{paperexhibit}{figure}
+  \includegraphics[width=0.72\linewidth]{figures/handout/manuscript/pca-pooling.png}
+  \caption{Center crop and block averaging on synthetic EHT-style image 549 before PCA.}
+  \label{fig:pca-pooling}
+\end{paperexhibit}
+
+The spline coefficients solve the system below. The kernel matrix has entries \(K_{jk}=\phi(\|u_j-u_k\|_2)\) for training pairs \(j,k\). Row \(j\) of \(P\) is \((1,u_{ja},u_{ji})\), row \(j\) of \(Z\) is \(z_j^\top\), and \(I_N\) is the \(N\times N\) identity.
+\begin{equation}
+\label{eq:spline-system}
+ \begin{bmatrix}K+\lambda I_N & P\\ P^\top&0_{3\times3}\end{bmatrix}
+ \begin{bmatrix}W\\ A\end{bmatrix}
+ =\begin{bmatrix}Z\\ 0_{3\times24}\end{bmatrix} .
+\end{equation}
+Row \(j\) of \(W\) is \(w_j^\top\). The three rows of \(A\) stack \(b^\top\) and \(B^\top\). The random-split catalog grid is
+\begin{equation}
+\label{eq:catalog-grid}
+ \mathcal G=\bigl\{(m/400,n/400):m,n=0,\ldots,400\bigr\},
+ \qquad |\mathcal G|=401^2=160{,}801 .
+\end{equation}
+It covers spin \(0.2154\) to \(0.9967\) and inclination \(8.11\degree\) to \(89.43\degree\), with spacings of about \(0.00195\) and \(0.203\degree\).
+
+The validation score sums the spin and inclination MAEs after dividing each by its training span. With \(d_a,d_i\) the two spans and \(T_{\rm val}\) the validation image IDs, the score is
+\begin{equation}
+\label{eq:spline-validation-score}
+  S_{\rm val}=\frac{\operatorname{MAE}_a(T_{\rm val})}{d_a}
+              +\frac{\operatorname{MAE}_i(T_{\rm val})}{d_i}.
+\end{equation}
+Table~\ref{tab:spline-validation} gives the scores for the candidate settings.
+\begin{paperexhibit}{table}
+  \caption{Spline validation score by smoothing and distance weighting.}
+  \label{tab:spline-validation}
+  \begin{tabularx}{\linewidth}{@{}Yrrr@{}}
+\toprule
+\textbf{Smoothing \(\lambda\)} & \textbf{\(p=0\)} & \textbf{\(p=0.25\)} & \textbf{\(p=0.50\)}\\
+\midrule
+\splinevalidationrows
+\bottomrule
+\end{tabularx}
+  \par\smallskip
+  {\small\raggedright Lower is better. The best validation score selects \(\lambda=10^{-3}\) and \(p=0\).\par}
+\end{paperexhibit}
+
+\section{Recovery metrics and partition summaries}\label{app:metrics}
+In equation~\eqref{eq:ssim}, the windows are centered on the \(54\times54\) interior pixels. With offsets \(q\in\{-5,\ldots,5\}^2\), the normalized Gaussian weights for each window are
+\begin{equation}
+\label{eq:ssim-weights}
+  w_q=\frac{\exp[-\|q\|_2^2/(2\cdot1.5^2)]}
+           {\sum_{r\in\{-5,\ldots,5\}^2}\exp[-\|r\|_2^2/(2\cdot1.5^2)]}.
+\end{equation}
+Use weighted population moments at each center \(p\),
+\begin{equation}
+\label{eq:ssim-moments}
+\begin{aligned}
+  \mu_C&=\sum_q w_q C_{p+q},&
+  \sigma_C^2&=\sum_q w_q C_{p+q}^2-\mu_C^2,\\
+  \mu_V&=\sum_q w_q V_{p+q},&
+  \sigma_V^2&=\sum_q w_q V_{p+q}^2-\mu_V^2,\\
+  \sigma_{CV}&=\sum_q w_q C_{p+q}V_{p+q}-\mu_C\mu_V .
+\end{aligned}
+\end{equation}
+Matching dark areas contribute to both image scores. A window of zeros in both images contributes \(1\) to SSIM. With the fixed PSNR data range, a brighter image can also score lower at the same relative pixel error.
+
+\begin{paperexhibit}{figure}
+  \includegraphics[width=0.91\linewidth]{figures/handout/reconstruction-grid.pdf}
+  \caption{PSNR and SSIM for the EHT-style input and the U-Net output across the simulation grid.}
+  \label{fig:recovery-grid}
+\end{paperexhibit}
+
+\begin{paperexhibit}{table}
+  \caption{Mean PSNR and SSIM before and after U-Net recovery, by partition.}
+  \label{tab:recovery-metrics}
+  \begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+\textbf{Partition} & \multicolumn{2}{c}{\textbf{Mean PSNR (dB)}} & \multicolumn{2}{c}{\textbf{Mean SSIM}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & \textbf{Input} & \textbf{Recovered} & \textbf{Input} & \textbf{Recovered}\\
+\midrule
+\reconstructionrows
+\bottomrule
+\end{tabularx}
+\end{paperexhibit}
+
+\begin{paperexhibit}{figure}
+  \includegraphics[width=0.66\linewidth]{figures/handout/manuscript/unet-loss-grid.pdf}
+  \caption{Normalized U-Net reconstruction loss per simulation.}
+  \label{fig:unet-loss}
+\end{paperexhibit}
+
+\begin{paperexhibit}{table}
+  \caption{U-Net pixel MSE and normalized MSE from equation~\eqref{eq:pixel-mse}, averaged within each partition.}
+  \label{tab:unet-loss}
+  \begin{tabularx}{\linewidth}{@{}Yrr@{}}
+\toprule
+\textbf{Partition} & \textbf{Scaled pixel MSE} & \textbf{Normalized MSE}\\
+\midrule
+Training & \(2.097\times10^{-5}\) & 0.004355\\
+Validation & \(2.222\times10^{-5}\) & 0.004615\\
+Test & \(2.377\times10^{-5}\) & 0.004937\\
+\bottomrule
+\end{tabularx}
+\end{paperexhibit}
+
+\section{Additional regression diagnostics}\label{app:diagnostics}
+\subsection{Test error by true inclination}
+Each fixed estimator receives the same recovered images as in Table~\ref{tab:recovery-regression}. The CNN scores average absolute errors across three fits. Group bounds are rounded to whole degrees. The low-inclination group has both the highest recovered PSNR and the highest recovered-input CNN inclination error.
+
+\begin{paperexhibit}{table}
+  \caption{Image fidelity and parameter error by true inclination.}
+  \label{tab:inclination-groups}
+  \begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+\textbf{True inclination} & \textbf{Images} & \textbf{Mean PSNR (dB)} & \textbf{CNN MAE} & \textbf{Spline MAE}\\
+ & & Input to recovered & Spin / incl. & Spin / incl.\\
+\midrule
+Low (\(8\degree\)--\(52\degree\)) & 30 & 37.2 to 48.1 & \(0.063/9.2\degree\) & \(0.025/2.1\degree\)\\
+Mid (\(54\degree\)--\(73\degree\)) & 33 & 32.5 to 47.9 & \(0.050/6.0\degree\) & \(0.012/3.3\degree\)\\
+High (\(75\degree\)--\(89\degree\)) & 31 & 28.2 to 44.7 & \(0.021/2.9\degree\) & \(0.022/3.1\degree\)\\
+\bottomrule
+\end{tabularx}
+\end{paperexhibit}
+
+\subsection{Random-split error maps}
+\begin{paperexhibit}{figure}
+  \includegraphics[width=0.84\linewidth]{figures/handout/regression-grid.pdf}
+  \caption{Regression errors across the EHT-style images. CNN errors are averaged across three fits using equation~\eqref{eq:per-fit-mae}. The spline gives one estimate per image. Darker cells indicate smaller errors.}
+  \label{fig:eht-regression}
+\end{paperexhibit}
+
+\begin{paperexhibit}{table}
+  \caption{Spin and inclination MAE on EHT-style images by partition.}
+  \label{tab:eht-regression}
+  \begin{tabularx}{\linewidth}{@{}Yrrrr@{}}
+\toprule
+\textbf{Partition} & \multicolumn{2}{c}{\textbf{CNN}} & \multicolumn{2}{c}{\textbf{Spline inversion}}\\
+\cmidrule(lr){2-3}\cmidrule(lr){4-5}
+ & \textbf{Spin} & \textbf{Inclination} & \textbf{Spin} & \textbf{Inclination}\\
+\midrule
+\regressionrows
+\bottomrule
+\end{tabularx}
+  \par\smallskip
+  {\small\raggedright For the ensemble, averaging parameter predictions before computing MAE gives spin and inclination errors of \(0.00104/0.098\degree\) on training, \(0.00123/0.139\degree\) on validation, and \(0.00137/0.149\degree\) on test.\par}
+\end{paperexhibit}
+
+\begin{paperexhibit}{figure}
+  \includegraphics[width=1\linewidth]{figures/handout/manuscript/clean-regression-grid.pdf}
+  \caption{Historical clean-input CNN fits (150-epoch cap and early-stopping patience of 20 epochs). Each cell shows MAE across three fits on a logarithmic scale. Test MAE is \(0.00237\) in spin and \(0.335\degree\) in inclination. The main EHT CNN used a 450-epoch cap and patience of 145 epochs, so the clean and EHT scores compare different training recipes.}
+  \label{fig:clean-regression}
+\end{paperexhibit}
+
+\begin{paperexhibit}{figure}
+  \includegraphics[width=0.57\linewidth]{figures/handout/manuscript/clean-grid.pdf}
+  \caption{All 625 clean images, each scaled to its own peak. The ticks mark selected grid values.}
+  \label{fig:clean-grid}
+\end{paperexhibit}
+
+\subsection{Published context for observed-source estimates}
+\begin{paperexhibit}{table}
+  \caption{Spline inversion on observed EHT images and published comparisons.}
+  \label{tab:observed-comparison}
+  \begin{tabularx}{\linewidth}{@{}p{0.081\linewidth}>{\raggedright\arraybackslash}p{0.17\linewidth}YY@{}}
+\toprule
+\textbf{Source} & \textbf{Spline inversion \((a,i)\)} & \textbf{Spin estimates and limits} & \textbf{Inclination context}\\
+\midrule
+\mseven & \forwardMseven &
+ \(0.90\pm0.05\) (twisted light, approx.\ 95\% confidence)\,\cite{Tamburini2020} &
+ Jet viewing angle \(17.2\degree\pm3.3\degree\)\,\cite{Mertens2016}\\
+\sgra & \forwardSgra &
+ \(0.90\pm0.06\) (outflow)\,\cite{Daly2024}\newline
+ \(\lvert a\rvert\lesssim0.1\) (stellar orbits)\,\cite{Fragione2020} &
+ \(i\leq30\degree\) in a promising subset of EHT models\,\cite{EHT_SgrA_V}\\
+\bottomrule
+\end{tabularx}
+  \par\smallskip
+  {\small\raggedright Comparing the \mseven{} inclination to the jet angle assumes aligned jet and rotation axes. The difference is about 2.3 times the published jet-angle error scale. The \sgra{} stellar-orbit limit assumes the proposed stellar planes persisted over the stars' lifetimes and lies below the catalog's spin floor of \(0.2154\). The EHT low-inclination subset is a model-selection result. Every model failed at least one observational constraint, and the authors caution against inferring a low source inclination from that subset.\par}
+\end{paperexhibit}
