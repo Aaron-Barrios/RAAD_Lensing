@@ -94,7 +94,8 @@ The U-Net predicts a clean image from the scaled EHT-style input. We pass the re
 The encoder downsamples to an \(8\times8\) bottleneck. Its decoder upsamples to \(64\times64\), concatenating the corresponding encoder features at each scale. A final \(1\times1\) convolution returns one intensity per pixel. The network has 98{,}185 trainable parameters.
 
 \begin{paperexhibit}{figure}
-  \includegraphics[width=1\linewidth]{figures/handout/visualkeras-unet.png}
+  % wider than the text block: the diagram is ~5:1, so at \linewidth its labels are tiny
+  \makebox[\linewidth][c]{\includegraphics[width=7.4in]{figures/handout/visualkeras-unet.png}}
   \caption{U-Net architecture. Yellow blocks mark stride-2 average pooling or \(2\times2\) transposed convolutions. Teal junctions concatenate skip and upsampled features. Shapes give height, width, and channels.}
   \label{fig:unet}
 \end{paperexhibit}
