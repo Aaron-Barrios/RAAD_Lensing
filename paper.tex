@@ -60,7 +60,7 @@
 
 \begin{abstract}
 We estimate black hole spin and inclination from simulated Event Horizon Telescope
-reconstructions using a direct convolutional neural network and a thin-plate spline that
+reconstructions using a direct convolutional neural network and a spline forward inversion that
 predicts image features from the two parameters. For each input image, the spline
 estimator returns the parameter pair of the closest predicted template. On 94 held-out
 simulations, it reaches mean absolute errors of \forwardEhtSpin{} in spin and
@@ -135,8 +135,8 @@ as such unlikely to fully predict real EHT data.
 
 The rest of this paper is organized as follows: we describe the image generation model
 in \nameref{sec:generation}, the degradation pipeline in \nameref{sec:blurring}, the
-restoration and regression models in \nameref{sec:models}, and our findings in
-\nameref{sec:results}.
+restoration and regression models in \nameref{sec:models}, our findings in
+\nameref{sec:results}, and our conclusions in \nameref{sec:discussion}.
 
 %----------------------------------------------------------------------
 \section{Image Generation}
