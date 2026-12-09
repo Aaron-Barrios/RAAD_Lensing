@@ -1087,34 +1087,36 @@ Spline inversion & Recovered & \forwardRecoveredSpin & \forwardRecoveredInclinat
 \end{paperexhibit}
 
 \paragraph{The added error is systematic.}
-After recovery, both estimators overestimate the inclination for nearly every test image. The CNN's mean
-signed error (prediction minus truth) is +9.2$^\circ$, +6.0$^\circ$ and +1.9$^\circ$ for the low,
-mid and high thirds of the true inclination, with the inclination too high for 100\%,
-100\% and 90\% of the images. The spline's is +2.1$^\circ$, +3.3$^\circ$ and
-+3.0$^\circ$ (93\%, 100\% and 94\%). On EHT-style input the mean
-signed errors are within $\pm$0.10 degrees for the CNN and $\pm$0.05 degrees for
-the spline. The CNN's absolute error also falls steadily with the true inclination (Spearman
-$\rho=-0.95$), while the spline's does not ($\rho=0.10$), and at high inclination the spline's
-error is slightly larger than the CNN's (\cref{tab:inclination-groups}). The recovery-trained CNN shows that the information is still in the
-recovered images. The added error reflects a mismatch between the images the estimators were trained on and
-the images they are given.
+After recovery, both estimators overestimate the inclination for nearly every test
+image. The CNN's mean signed error (prediction minus truth) is +9.2$^\circ$,
++6.0$^\circ$ and +1.9$^\circ$ for the low, mid and high thirds of the true inclination,
+with the inclination too high for 100\%, 100\% and 90\% of the images. The spline's is
++2.1$^\circ$, +3.3$^\circ$ and +3.0$^\circ$ (93\%, 100\% and 94\%). On EHT-style input
+the mean signed errors are within $\pm$0.10 degrees for the CNN and $\pm$0.05 degrees
+for the spline. The CNN's absolute error also falls steadily with the true inclination
+(Spearman $\rho=-0.95$), while the spline's does not ($\rho=0.10$), and at high
+inclination the spline's error is slightly larger than the CNN's
+(\cref{tab:inclination-groups}). The recovery-trained CNN shows that the information is
+still in the recovered images. The added error reflects a mismatch between the images
+the estimators were trained on and the images they are given.
 
 \paragraph{A possible mechanism.}
-The left--right brightness asymmetry, $(R-L)/(R+L)$ with $R$ and $L$ the flux to the right and left of the
-vertical midline, is a main visible cue to inclination: for the clean images its magnitude rises with the
-inclination (Spearman $\rho=0.98$). The EHT-style images understate it (mean magnitude 0.36,
-0.63 and 0.77 across the inclination thirds, against 0.43, 0.71
-and 0.81 for the clean images), and the U-Net restores it (0.42, 0.71 and
-0.81). Its median error against the clean asymmetry is 0.006, compared with
-0.065 for the EHT-style images. The median error of the ring radius, measured from the azimuthal
-profile about the image center in units of the gravitational radius, falls from 0.241~$r_g$ to
-0.005. An estimator trained on the blurred images could read the restored, stronger asymmetry
-as a higher inclination. We have not tested this explanation. The U-Net also sharpens the ring and adds faint
-speckle, and in our grid the asymmetry is nearly a function of the inclination, so the two cannot be
-separated here. Image fidelity does not predict parameter accuracy either: the recovery's mean PSNR is
-highest at low and mid inclination (48.1 and 47.9~dB, against 44.7~dB at high
-inclination), where the CNN's errors are largest (Spearman correlation between the recovery's PSNR and the
-CNN's inclination error $\rho=0.67$).
+The left--right brightness asymmetry, $(R-L)/(R+L)$ with $R$ and $L$ the flux to the
+right and left of the vertical midline, is a main visible cue to inclination: for the
+clean images its magnitude rises with the inclination (Spearman $\rho=0.98$). The
+EHT-style images understate it (mean magnitude 0.36, 0.63 and 0.77 across the
+inclination thirds, against 0.43, 0.71 and 0.81 for the clean images), and the U-Net
+restores it (0.42, 0.71 and 0.81). Its median error against the clean asymmetry is
+0.006, compared with 0.065 for the EHT-style images. The median error of the ring
+radius, measured from the azimuthal profile about the image center in units of the
+gravitational radius, falls from 0.241~$r_g$ to 0.005. An estimator trained on the
+blurred images could read the restored, stronger asymmetry as a higher inclination. We
+have not tested this explanation. The U-Net also sharpens the ring and adds faint
+speckle, and in our grid the asymmetry is nearly a function of the inclination, so the
+two cannot be separated here. Image fidelity does not predict parameter accuracy either:
+the recovery's mean PSNR is highest at low and mid inclination (48.1 and 47.9~dB,
+against 44.7~dB at high inclination), where the CNN's errors are largest (Spearman
+correlation between the recovery's PSNR and the CNN's inclination error $\rho=0.67$).
 
 \subsection{Random holdout, gaps, and extrapolation}
 On the 94 EHT-style random-holdout images, the spline has lower MAE than the per-fit CNN
@@ -1130,10 +1132,10 @@ central or shifted rectangle. Scored exterior cases lie at least three grid leve
 beyond the fitting rectangle on both axes. The exterior benchmark clips CNN predictions
 to the physical range (\(0\leq a\leq1\), \(0\degree\leq i\leq90\degree\)). The extended
 spline catalog reaches toward those limits, and the bounded catalog stops at the fitting
-rectangle. The gap rows of Table~\ref{tab:stress-results} test interpolation across a withheld band of
-one parameter, and the exterior rows test extrapolation beyond the fitting rectangle. Both
-estimators are scored on the same withheld simulations, so the CNN and spline columns can be
-compared row by row.
+rectangle. The gap rows of Table~\ref{tab:stress-results} test interpolation across a
+withheld band of one parameter, and the exterior rows test extrapolation beyond the
+fitting rectangle. Both estimators are scored on the same withheld simulations, so the
+CNN and spline columns can be compared row by row.
 
 \begin{paperexhibit}{figure}
     \includegraphics[width=1\linewidth]{figures/handout/stress-splits.pdf}
@@ -1168,16 +1170,17 @@ On 20 held-out cases inside each rectangle, inclination MAE is \(0.19\degree\) a
 the far exterior cases, the spline's advantage depends on extending the catalog. The
 bounded spline has higher MAE than the CNN for both targets in both rectangles.
 
-On the far exterior cases the CNN's MAE rises to 0.176 in spin and 11.7$^\circ$ in inclination
-on the central rectangle and 0.134 and 12.8$^\circ$ on the shifted one. The spline with the
-extended catalog reaches 0.131 and 4.9$^\circ$ and 0.091 and 3.1$^\circ$. The
-paired CNN-minus-spline differences, with 95\% bootstrap intervals over simulations, are 6.8$^\circ$
-(95\% CI 5.9 to 7.7) and 9.7$^\circ$ (95\% CI 8.9 to 10.5) in inclination, and 0.045
-(95\% CI 0.024 to 0.069) and 0.043 (95\% CI 0.028 to 0.057) in spin, for the central and shifted
-rectangles. Spin is the harder target to extrapolate: relative to a constant guess at the grid median, the
-spline's skill is 0.55 and 0.64 in spin, against 0.85 and
-0.89 in inclination. There are only two rectangles and 64 scored simulations in each, so these
-results describe these splits, not a general rate of degradation.
+On the far exterior cases the CNN's MAE rises to 0.176 in spin and 11.7$^\circ$ in
+inclination on the central rectangle and 0.134 and 12.8$^\circ$ on the shifted one. The
+spline with the extended catalog reaches 0.131 and 4.9$^\circ$ and 0.091 and
+3.1$^\circ$. The paired CNN-minus-spline differences, with 95\% bootstrap intervals over
+simulations, are 6.8$^\circ$ (95\% CI 5.9 to 7.7) and 9.7$^\circ$ (95\% CI 8.9 to 10.5)
+in inclination, and 0.045 (95\% CI 0.024 to 0.069) and 0.043 (95\% CI 0.028 to 0.057) in
+spin, for the central and shifted rectangles. Spin is the harder target to extrapolate:
+relative to a constant guess at the grid median, the spline's skill is 0.55 and 0.64 in
+spin, against 0.85 and 0.89 in inclination. There are only two rectangles and 64 scored
+simulations in each, so these results describe these splits, not a general rate of
+degradation.
 
 % Controlled-blur comparison: report/extrapolation_challenge_assets/far_both_comparison.svg
 In a separate experiment with controlled image blur and noise, we compared the
@@ -1221,48 +1224,54 @@ Spline inversion, recovered & \forwardMsevenRecovered & \forwardSgraRecovered\\
     Table~\ref{tab:observed-comparison} gives published comparisons.\par}
 \end{paperexhibit}
 
-The two estimators disagree widely. For \mseven{}, the CNN's spin is 0.57 on the image and
-0.59 on the recovery, and the spline's is 0.92 and 0.86. Against the
-published spin of $0.90\pm0.05$ \cite{Tamburini2020}, the spline is 0.5 standard deviations
-above it on the image and 0.9 below it on the recovery, while the CNN is 6.7 and
-6.1 below it. The spline's inclination (9.7$^\circ$ and 10.1$^\circ$) is about
-2.3 and 2.1 standard deviations below the jet angle of
-$17.2^\circ\pm3.3^\circ$ \cite{Mertens2016}, a comparison that assumes aligned jet and rotation axes. The CNN's
-(14.7$^\circ$ and 29.7$^\circ$) is 0.8 below it on the image and 3.8
-above it on the recovery. For \sgra{}, the spline's spin (0.83 and 0.85) is within
-about one standard deviation of the outflow-based value $0.90\pm0.06$ \cite{Daly2024}. The stellar-orbit limit
-near 0.1 \cite{Fragione2020} lies below the lowest spin in the catalog, so the spline cannot reproduce it, and
-published spins for \sgra{} disagree with one another. The spline's inclination for \sgra{} sits on the
-catalog's lower bound of $8.11^\circ$ for both inputs, so it is a bound and not a measurement, and the CNN's
-inclination on the image is negative ($-$1.9$^\circ$), outside the physical range. These outputs are
-predictions, not accuracy measurements.
+The two estimators disagree widely. For \mseven{}, the CNN's spin is 0.57 on the image
+and 0.59 on the recovery, and the spline's is 0.92 and 0.86. Against the published spin
+of $0.90\pm0.05$ \cite{Tamburini2020}, the spline is 0.5 standard deviations above it on
+the image and 0.9 below it on the recovery, while the CNN is 6.7 and 6.1 below it. The
+spline's inclination (9.7$^\circ$ and 10.1$^\circ$) is about 2.3 and 2.1 standard
+deviations below the jet angle of $17.2^\circ\pm3.3^\circ$ \cite{Mertens2016}, a
+comparison that assumes aligned jet and rotation axes. The CNN's (14.7$^\circ$ and
+29.7$^\circ$) is 0.8 below it on the image and 3.8 above it on the recovery. For
+\sgra{}, the spline's spin (0.83 and 0.85) is within about one standard deviation of the
+outflow-based value $0.90\pm0.06$ \cite{Daly2024}. The stellar-orbit limit near 0.1
+\cite{Fragione2020} lies below the lowest spin in the catalog, so the spline cannot
+reproduce it, and published spins for \sgra{} disagree with one another. The spline's
+inclination for \sgra{} sits on the catalog's lower bound of $8.11^\circ$ for both
+inputs, so it is a bound and not a measurement, and the CNN's inclination on the image
+is negative ($-$1.9$^\circ$), outside the physical range. These outputs are predictions,
+not accuracy measurements.
 
 %----------------------------------------------------------------------
 \section{Discussion and Conclusions}\label{sec:discussion}
-We asked how well spin and inclination can be recovered from EHT-style images and whether learned
-restoration helps. Inside the training grid, the CNN and the spline inversion both recover the two parameters
-accurately. Scored fit by fit, the spline's MAE is lower than the CNN's, with paired intervals that only just
-exclude zero. Averaging the CNN's three fits first reverses the ranking in spin, so the data do not show a
-clear difference between the two. The U-Net raises the mean image fidelity
-(\meanPsnrInput{} to \meanPsnrRecovered~dB), but both estimators, trained on EHT-style images, get worse on its
-output, mostly through a one-sided overestimate of the inclination that is largest for the CNN. A CNN trained
-on the recovered images does not show this, which points to a mismatch between training and test images and
-not to lost information. Far outside the training range, the spline with the extended catalog has
-inclination errors a factor of 2.4 to 4.1 smaller than the CNN's, and restricting its search to
-the training rectangle removes this advantage. Spin is the harder target to extrapolate for every method.
+We asked how well spin and inclination can be recovered from EHT-style images and
+whether learned restoration helps. Inside the training grid, the CNN and the spline
+inversion both recover the two parameters accurately. Scored fit by fit, the spline's
+MAE is lower than the CNN's, with paired intervals that only just exclude zero.
+Averaging the CNN's three fits first reverses the ranking in spin, so the data do not
+show a clear difference between the two. The U-Net raises the mean image fidelity
+(\meanPsnrInput{} to \meanPsnrRecovered~dB), but both estimators, trained on EHT-style
+images, get worse on its output, mostly through a one-sided overestimate of the
+inclination that is largest for the CNN. A CNN trained on the recovered images does not
+show this, which points to a mismatch between training and test images and not to lost
+information. Far outside the training range, the spline with the extended catalog has
+inclination errors a factor of 2.4 to 4.1 smaller than the CNN's, and restricting its
+search to the training rectangle removes this advantage. Spin is the harder target to
+extrapolate for every method.
 
-The random holdout measures interpolation within one simulation family. The exterior tests probe larger
-separation from the training data, but only on two rectangles with 64 scored simulations each, and the
-spline's advantage there depends on extending its search catalog beyond the fitting region. The training data
-come from a single emission model with fixed parameters, and the simulated observations include thermal noise
-only: we assume perfect calibration and omit interstellar scattering and source variability. For \mseven{} and
-\sgra{} the estimates vary with the estimator and the input, and the true parameters and clean images are
-unknown, so those results are exploratory.
+The random holdout measures interpolation within one simulation family. The exterior
+tests probe larger separation from the training data, but only on two rectangles with 64
+scored simulations each, and the spline's advantage there depends on extending its
+search catalog beyond the fitting region. The training data come from a single emission
+model with fixed parameters, and the simulated observations include thermal noise only:
+we assume perfect calibration and omit interstellar scattering and source variability.
+For \mseven{} and \sgra{} the estimates vary with the estimator and the input, and the
+true parameters and clean images are unknown, so those results are exploratory.
 
-Three extensions would test how far these results transfer: images from a different emission model, such as
-general relativistic magnetohydrodynamic simulations; observations with gain errors and scattering; and
-estimators that report an uncertainty with each estimate. Training the regressors on recovered images, which
-helped the CNN here, is a natural complement to the restoration step.
+Three extensions would test how far these results transfer: images from a different
+emission model, such as general relativistic magnetohydrodynamic simulations;
+observations with gain errors and scattering; and estimators that report an uncertainty
+with each estimate. Training the regressors on recovered images, which helped the CNN
+here, is a natural complement to the restoration step.
 
 %----------------------------------------------------------------------
 \section*{AI Acknowledgments}
@@ -1272,9 +1281,11 @@ helped the CNN here, is a natural complement to the restoration step.
 
 \par Deniz:
 
-\par Alexandria:  I used Claude (Anthropic) through its chat interface. It helped edit/format links for the Introduction
-and Results text and formatted and checked the bibliography against online sources. I chose the metrics and the comparisons, 
-checked the reported numbers against the benchmark outputs, and am responsible for the final text.
+\par Alexandria:  I used Claude (Anthropic) through its chat interface. It helped
+edit/format links for the Introduction and Results text and formatted and checked the
+bibliography against online sources. I chose the metrics and the comparisons, checked
+the reported numbers against the benchmark outputs, and am responsible for the final
+text.
 
 %----------------------------------------------------------------------
 \clearpage
