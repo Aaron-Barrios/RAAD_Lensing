@@ -308,8 +308,27 @@ same field of view. Every parameter pair has one simulation ID that follows it t
 the clean, Gaussian-degraded, and EHT-style versions. Due to the uneven spacing in \(a\)
 and \(i\), our gap and exterior tests are split by grid level.
 
-\begin{figure}[htbp]
-    \centering %Need to fix AI description
+%----------------------------------------------------------------------
+\section{Image Blurring}
+\label{sec:blurring}
+\begingroup
+\setlength{\parskip}{3pt plus 1pt}
+\makeatletter
+% Keep the standard first-line indent after headings in this section.
+\let\@afterindentfalse\@afterindenttrue
+\@afterindenttrue
+\renewcommand{\paragraph}{\@startsection{paragraph}{4}{\z@}%
+  {-3.25ex \@plus -1ex \@minus -.2ex}%
+  {1.5ex \@plus .2ex}%
+  {\normalfont\normalsize\bfseries}}
+\makeatother
+
+In this section, we are going to focus on how we are blurring our clean images. As a
+test, we are first going to apply Gaussian blurring. Then, to simulate what the Event
+Horizon Telescope actually observes, we will apply EHT-blurring. The clean images that we are going to blurr are the following:
+
+\begin{paperexhibit}{figure}
+    %Need to fix AI description
     \includegraphics[width=\textwidth]{figures/clean_example.pdf}
     \caption{One clean image from the dataset ($a = 0.923$, $i = 54.4^\circ$): the
     original $400\times400$ ray trace (left) and the $64\times64$ version we train on
@@ -318,14 +337,7 @@ and \(i\), our gap and exterior tests are split by grid level.
     depression is the lensed ($n \ge 1$) emission. The top axes give the angular scale
     for Sgr~A*.}
     \label{fig:clean_example}
-\end{figure}
-
-%----------------------------------------------------------------------
-\section{Image Blurring}
-\label{sec:blurring}
-In this section, we are going to focus on how we are blurring our clean images. As a
-test, we are first going to apply Gaussian blurring. Then, to simulate what the Event
-Horizon Telescope actually observes, we will apply EHT-blurring.
+\end{paperexhibit}
 
 \subsection{Gaussian Blurring}
 Before simulating the actual blurred images. First, we test our system by adding
@@ -373,20 +385,31 @@ I_{\mathrm{degraded}}(x,y)
 +\epsilon(x,y)
 $$
 
+An example image is the following:
+
+\vspace{0.9\baselineskip}
+\begin{paperexhibit}{figure}
+    \includegraphics[width=0.8\linewidth]{figures/sim-489-gaussian-comparison.png}
+    \caption{The clean $64\times64$ image (left), the
+    image convolved with a $20\,\mu\mathrm{as}$ FWHM Gaussian beam (middle),
+    and the dataset image with the same blur and added Gaussian noise (right).
+    The noise standard deviation is 3 percent of the blurred image's peak.
+    All three panels use the same square-root intensity scale.}
+    \label{fig:gaussian_comparison}
+\end{paperexhibit}
+
 \subsection{EHT-Blurring}
 
-To implement this we are going to use the package "ehtim". In this section, the
-structure of this package will be explained.
-
-EHT measure Fourier components of the image instead of the pixels of a black hole image.
+To implement EHT-blurring, we are going to use the package "ehtim". In this section, the
+structure of this package will be explained \cite{Chael2018}.
 
 \subsubsection{What does the EHT actually measure?}
 
-\textbf{Interferometry and Baselines}
+\paragraph{Interferometry and Baselines}
 
 The EHT is not a single telescope. It is a collection of radio telescopes located in
 different parts of the Earth. They work together using a technique called \textbf{Very
-Long Baseline Interferometry (VLBI)}.
+Long Baseline Interferometry (VLBI)} \cite{EHT_M87_II}.
 
 Imagine we have two telescopes, i and j. They receive electromagnetic radiation that is
 emitted by the region surrounding the black hole. The electric fields measured by these
@@ -410,14 +433,15 @@ two telescopes.
 Short baselines provide information about large-scale structures; where, long baselines
 provide information about small-scale structures.
 
-\textbf{What is visibility?}
+\paragraph{What is visibility?}
 
 According to the van Cittert-Zernike theorem, the correlation between the signals
-received by two telescopes gives a quantity called \textbf{complex visibility}.
+received by two telescopes gives a quantity called \textbf{complex visibility}
+\cite{Thompson2017}.
 
-\begin{equation}
+$$
 V(u,v)=\iint I(x,y)e^{-2\pi i(ux+vy)}\,dx\,dy
-\end{equation}
+$$
 
 where $I(x,y)$ is original brightness distribution; $x,y$ are coordinates; $u,v$ are
 spatial frequencies; $V(u,v)$ is complex visibility; $\lambda$ is observing wavelength.
@@ -436,9 +460,7 @@ $$
 The amplitude tells us the strength of a Fourier component, while its phase provides
 information about the brightness distribution.
 
-In the ethim package,
-
-The image is discrete, so the integral becomes a summation:
+In the ehtim package, the image is discrete, so the integral becomes a summation:
 $$
 V(u,v)\approx
 \sum_{m=1}^{N_x}\sum_{n=1}^{N_y}
@@ -463,7 +485,8 @@ coordinates in the original image. They are coordinates in Fourier space.
 
 However, the Earth rotates, so the projected baseline changes over time, even though the
 telescopes remain stationary on Earth. So, the telescopes' orientation relative to the
-black hole changes as the Earth rotates.
+black hole changes as the Earth rotates. The projected baseline coordinates in terms of
+hour angle and declination are given by \cite{Thompson2017}
 
 $$
 u=\frac{1}{\lambda}
@@ -488,9 +511,7 @@ baselines is
 
 $$ N_{\mathrm{bl}}=\frac{N(N-1)}{2} $$
 
-In the ethim package,
-
-There is an array file that contains information about the telescopes, including their
+In the ehtim package, there is an array file that contains information about the telescopes, including their
 positions and sensitivities. Then the package generates the observation by taking
 telescope configuration, integration time, time between observations, observation start
 time, observation end time, observation bandwidth as inputs.
@@ -506,7 +527,7 @@ $$
 
 
 However, the EHT only measure certain points in Fourier space because it has a limited
-number of telescopes. Therefore, we are introducing a sampling function:
+number of telescopes \cite{EHT_M87_II}. Therefore, we are introducing a sampling function:
 
 $$
 S(u,v)=
@@ -543,7 +564,6 @@ e^{2\pi i(ux+vy)}dudv,
 $$
 
 where $W(u,v)$ represents the weighting of the measurements.
-
 Using our previous information and the convolution theorem,
 
 $$
@@ -591,11 +611,7 @@ single bright point in the original image appears in the image produced by the
 interferometer. So, the dirty beam is effectively the point-spread function of the
 interferometer.
 
-In the ethim package,
-
-We use this dirty image and dirty beam structure.
-
-If we compare the dirty beam with the Gaussian PSF, we see that they serve the same
+In the ehtim package, there is a dirty image and dirty beam structure. If we compare the dirty beam with the Gaussian PSF, we see that they serve the same
 mathematical purpose. However, they describe different imaging responses. Gaussian PSF
 is a simplified model, whereas the dirty beam is determined by the actual Fourier
 sampling and weighting of the interferometer.
@@ -672,10 +688,9 @@ V_{ij}^{\mathrm{obs}}
 $$
 
 
-$\epsilon_{ij}(t)$ is the thermal noise.
+$\epsilon_{ij}(t)$ is the thermal noise \cite{Thompson2017}.
 
 Unlike Gaussian noise, this noise is added to the visibility measurements.
-
 The gain functions modify the amplitude and phase of the visibility, while thermal noise
 adds random fluctuations. These quantities are introduced in ehtim to simulate the
 physical conditions that affect real measurements.
@@ -688,9 +703,10 @@ a problem when we try to reconstruct the original black hole image. Closure quan
 help us overcome this problem.
 
 There are two main closure quantities used in EHT observations: closure phase (eliminate
-the phase error), closure amplitude (eliminates the amplitude gain errors).
+the phase error), closure amplitude (eliminates the amplitude gain errors)
+\cite{Blackburn2020}.
 
-\textbf{Closure Phase}
+\paragraph{Closure Phase}
 
 Suppose we have three telescopes i,j,k and they form a triangle. Because of the gain
 function the measured phases are
@@ -718,10 +734,9 @@ $$
 
 This is called the closure phase.
 
-\textbf{Closure Amplitude}
+\paragraph{Closure Amplitude}
 
 Similarly, this time with four telescopes, we can construct a closure amplitude:
-
 $$
 A_{ijkl}=
 \frac{|V_{ij}^{\mathrm{obs}}||V_{kl}^{\mathrm{obs}}|}
@@ -729,7 +744,6 @@ A_{ijkl}=
 $$
 
 The amplitude gains cancel in the ratio.
-
 Closure quantities are useful for reconstructing images when the gains are not perfectly
 known. However, they do not eliminate thermal noise.
 
@@ -737,13 +751,16 @@ In the ehtim package, we can find these closure quantities.
 
 \subsubsection{How does ehtim reconstruct an image?}
 Now we have the measurements. How can we obtain an image from them? There are two
-methods: CLEAN and RML (Regularized Maximum Likelihood).
+methods: CLEAN and RML (Regularized Maximum Likelihood) \cite{EHT_M87_IV}.
 
-\textbf{CLEAN:} The main idea is to iteratively identify bright components in the dirty
-image and subtract the shifted and scaled versions of the dirty beam.
+\paragraph{CLEAN}
+The main idea is to iteratively identify bright components in the dirty
+image and subtract the shifted and scaled versions of the dirty beam \cite{Hogbom1974}.
 
-\textbf{RML (Regularized Maximum Likelihood):} The main idea is that it finds an image
-that agrees with the observations while satisfying certain prior assumptions.
+\paragraph{RML (Regularized Maximum Likelihood)}
+The main idea is that it finds an image
+that agrees with the observations while satisfying certain prior assumptions
+\cite{Chael2016,Chael2018}.
 
 The RML objective function is
 
@@ -781,7 +798,9 @@ $$
 \theta_g=\frac{GM}{c^2D},
 $$
 
-where $D$ is the distance to the black hole. If the ray-traced coordinate is $\alpha$,
+where $D$ is the distance to the black hole. The angular gravitational radius is
+approximately $3.8\,\mu$as for M87$^*$ \cite{EHT_M87_I} and $4.8\,\mu$as for
+Sgr~A$^*$ \cite{EHT_SgrA_I}. If the ray-traced coordinate is $\alpha$,
 expressed in gravitational-radius units,
 
 $$
@@ -792,7 +811,7 @@ Also, if the simulated images have arbitrary intensity units, we need to choose 
 physical total flux normalization.
 
 \subsubsection{Overall}
-ehtim is not simply a tool for blurring black hole images. It models how the telescope
+The package "ehtim" is not simply a tool for blurring black hole images. It models how the telescope
 obtains information about an image.
 
 The package algorithm is as follows: it receives the original clean image, calculates
@@ -800,31 +819,47 @@ its Fourier representation, then introduces sampling (missing information occurs
 errors, and calculates the observations. Lastly, by RML, the reconstructed image is
 obtained.
 
-In our project,
+In our project, we use ehtim to answer what our clean, ray-traced black hole images look like if we
+observed them with the EHT array and reconstructed them from its measurements. Previously, we explained how the original ehtim package works. The structure of the package that is used in our project is the following:
 
-we use ehtim to answer what our clean, ray-traced black hole images look like if we
-observed them with the EHT array and reconstructed them from its measurements.
 
-The steps are
+\begin{enumerate}
+    \item Prepare the simulated image: We give ehtim a clean image. We convert the pixel size to
+    radians and scale the image to the assumed total flux.
 
-Prepare the simulated image: We give ehtim a clean image. We convert the pixel size to
-radians and scale the image to the assumed total flux. \\
+    \item Simulate an EHT observation: We take the Fourier-transform of the clean image and then,
+    sample it where the telescope pairs would measure it. Then, add thermal noise. The
+    resulting measurements are the visibilities.
 
-Simulate an EHT observation: We take the Fourier-transform of the clean image and then,
-sample it where the telescope pairs would measure it. Then, add thermal noise. The
-resulting measurements are the visibilities.\\
+    \item Start with a Gaussian image: We are using the gaussian image as a first guess and a
+    reference for the reconstruction.
 
-Start with a Gaussian image: We are using the gaussian image as a first guess and a
-reference for the reconstruction. \\
+    \item Fit the image using RML: We predict the visibilities from the current guess and compare
+    them with the simulated measurements. Then, we adjust the pixels. Also, we follow the
+    regulations which are smoothness, similarity to the Gaussian reference, and the expected
+    total flux.
 
-Fit the image using RML: We predict the visibilities from the current guess and compare
-them with the simulated measurements. Then, we adjust the pixels. Also, we follow the
-regulations which are smoothness, similarity to the Gaussian reference, and the expected
-total flux. \\
+    \item Refine and save: We lightly blur the fit to initialize the next round. After the final
+    round, we normalize and save the reconstructed image.
+\end{enumerate}
 
-Refine and save: We lightly blur the fit to initialize the next round. After the final
-round, we normalize and save the reconstructed image. \\
+An example for an EHT-blurred image that we created is the following:
 
+\vspace{0.9\baselineskip}
+\begin{paperexhibit}{figure}
+    \includegraphics[width=0.8\linewidth]{figures/sim-489-eht-comparison.png}
+    \caption{The clean
+    $64\times64$ ray-traced image (left) and the corresponding EHT-blurred
+    image (right). The right panel was produced with regularized
+    maximum likelihood from simulated observations using the 2017 EHT array.
+    Both panels use a shared linear intensity scale, which makes faint emission
+    appear darker than on the square-root scales in Figures~\ref{fig:clean_example}
+    and~\ref{fig:gaussian_comparison}. The EHT-blurred image also has a
+    lower peak intensity than the clean image.}
+    \label{fig:eht_example}
+\end{paperexhibit}
+
+\par\endgroup
 
 \section{Models and Training}\label{sec:models}
 The dataset pairs \(64\times64\) clean and EHT-style images for 625 simulations on a
@@ -1279,7 +1314,16 @@ here, is a natural complement to the restoration step.
 
 \par Rafael:
 
-\par Deniz:
+\par Deniz: The code is generated by Codex while
+I reviewed the implementation, verified the mathematical formulas,
+and provided feedback and corrections. First, a document is generated using
+Claude (Anthropic) and that is used as a guide fort the structure, scientific content, equations, and
+references for understanding the ehtim package. ChatGPT assisted
+with identifying and placing citations and improving the report in terms of coherence,
+structure, and wording.
+I studied and understood the scientific concepts, formulas, and methods presented and
+I take the full responsibility for the final content, implementation and
+interpretation of the results.
 
 \par Alexandria:  I used Claude (Anthropic) through its chat interface. It helped
 edit/format links for the Introduction and Results text and formatted and checked the
