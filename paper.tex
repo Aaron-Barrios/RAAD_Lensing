@@ -42,6 +42,7 @@
 % "emitted" subscript, changed to "emit" so bib would function correctly
 \newcommand{\emit}{{\text{em}}}
 \newcommand{\fov}{{\text{fov}}}
+\newcommand{\ISCO}{{\text{ISCO}}}
 % Mino time; \mino[m] gives \sigma_{M,m}
 \newcommand{\mino}[1][]{\sigma_{M\if\relax\detokenize{#1}\relax\else,#1\fi}}
 
@@ -60,14 +61,15 @@
 
 \begin{abstract}
 We estimate black hole spin and inclination from simulated Event Horizon Telescope
-reconstructions using a direct convolutional neural network and a spline forward inversion that
-predicts image features from the two parameters. For each input image, the spline
-estimator returns the parameter pair of the closest predicted template. On 94 held-out
-simulations, it reaches mean absolute errors of \forwardEhtSpin{} in spin and
+reconstructions using a direct convolutional neural network and a spline forward
+inversion that predicts image features from the two parameters. For each input image,
+the spline estimator returns the parameter pair of the closest predicted template. On 94
+held-out simulations, it reaches mean absolute errors of \forwardEhtSpin{} in spin and
 \forwardEhtInclination{} in inclination. A U-Net improves image fidelity while
-increasing parameter errors for both fixed estimators. Separate buffered-gap and
-extrapolation tests probe sensitivity to the training coverage. We also report
-exploratory estimates for M87* and Sgr~A*.
+increasing parameter errors for both fixed estimators. To probe sensitivity to the 
+training coverage, we also used separate buffered-gap and extrapolation tests. Finally, 
+we put our predictive models to the test by estimating spin and inclination for M87* and
+Sgr~A*.
 \end{abstract}
 
 
@@ -129,9 +131,9 @@ with fixed emission parameters, and we do not test on images from a different mo
 simulated observations include thermal noise but assume perfect calibration, and they
 omit interstellar scattering and source variability. Test images lie between training
 images on the same grid, so errors inside the grid measure interpolation, and we test
-extrapolation separately. The observed sources have no `ground truth'. In other words,
-our results are a controlled test of learned restoration and parameter estimation, and
-as such unlikely to fully predict real EHT data.
+extrapolation separately. The observed sources also have no `ground truth'. In other 
+words, our results are a controlled test of learned restoration and parameter 
+estimation, and as such limited in its predictive ability.
 
 The rest of this paper is organized as follows: we describe the image generation model
 in \nameref{sec:generation}, the degradation pipeline in \nameref{sec:blurring}, the
@@ -146,13 +148,13 @@ Marrone (GLM) \cite{GLM2020}, ray-traced with AART \cite{AART2023}. The model pr
 controlled family of images labeled by spin and inclination.
 
 \subsection{The GLM Model}
-Our GLM model, named after its creators, operates under the following assumptions:
+The GLM model operates under the following assumptions:
 \begin{itemize}
     \item The emitting region is confined to the equatorial plane,
     $\theta = \frac{\pi}{2}$, $r \ge r_+$ (defined below), and moves at a Keplerian
-    velocity outside of the Innermost Stable Circular Orbit ($r_\text{ISCO}$)%
+    velocity outside of the Innermost Stable Circular Orbit ($r_\ISCO$)%
     \footnote{Inside the ISCO, we assume the material plunges inward.}
-    \item Any photon passing through the region only gains brightness
+    \item Any photon passing through the region only gains intensity (optically thin)
     \item The environment is stationary and axisymmetric
 \end{itemize}
 All of these stretch the truth about our observed SMBHs, except for the second one. In
@@ -175,20 +177,22 @@ Boyer--Lindquist coordinates as
 where the inner/outer horizons are \(r_\pm=1\pm\sqrt{1-a^2}\), and $a \in [-1, 1]$ is
 the spin of the black hole.
 
-The radial emission profile used is a Johnson $S_U$ distribution \cite{Johnson1949},
+The radial emission profile used is a Johnson $S_U$ distribution
+\cite{GLM2020, Johnson1949},
     \[
-    I_{\mathrm{em}}(r)=
+    I_\emit(r)=
     \frac{\exp\!\left[-\tfrac12\left(\gamma+
         \sinh^{-1}((r-\mu)/\sigma)\right)^2\right]}
         {\sqrt{(r-\mu)^2+\sigma^2}},
     \]
 with the parameters $\gamma, \mu, \sigma$ setting the asymmetry, location, and width of
-the profile (see \cref{fig:emission_profile} for more).
+the profile (see \cref{fig:emission_profile} for more). For image generation, we take
+GLM's best guess: $\gamma = -3/2$, $\mu = r_-$, and $\sigma = 1/2$.
 
 \begin{figure}[htbp]
     \centering
     \includegraphics[width=0.7\textwidth]{figures/emission_profile.pdf}
-    \caption{Emission profile \(I_{\mathrm{em}}(r)\) for three choices of parameters at
+    \caption{Emission profile \(I_\emit(r)\) for three choices of parameters at
     spin \(a=0.9\). Solid and dashed vertical lines mark the outer event horizon and the
     ISCO.}
     \label{fig:emission_profile}
@@ -219,10 +223,10 @@ Sgr~A*.}, and a pixel width of $dx_0 = 0.1M$. Then Bardeen's $\alpha$ and $\beta
 \end{figure}
 
 \par Given a specific coordinate $(\alpha, \beta)$ and assuming our observing distance
-$D_\obs \gg 1$, we can derive two constants of motion,
+$D_\obs \gg M$, we can derive two constants of motion,
     $$p_\phi = -\alpha \sin i, \s\s \Q = \beta^2 + (\alpha^2 - a^2) \cos^2 i,$$
 the photon's angular momentum and Carter constant. The most convenient variable to work
-in---an analogue of time $t$ in flat space---is the Mino time, defined by
+in is the Mino time, defined by
 $d\mino = d\lambda/\Sigma$, with $\lambda$ as the photon's affine parameter. We can thus
 write our equations for motion in terms of the photon's radial and polar potentials as
     $$\left(\frac{dr}{d\mino}\right)^2 = \R(r) = (r^2 + a^2 - ap_\phi)^2 -
@@ -230,7 +234,8 @@ write our equations for motion in terms of the photon's radial and polar potenti
 and
     $$\left(\frac{d\theta}{d\mino}\right)^2 = \Theta(\theta) = \Q + a^2 \cos^2\theta -
     p_\phi^2 \cot^2\theta.$$
-The relevant position we're looking for is $r_n$, so we need to find at what (Mino) time
+The relevant position we're looking for is $r_n$---the radius where the ray crosses the
+equatorial plane for the $(n+1)$th time---so we need to find at what (Mino) time
 $\theta=\pi/2$. If we change variables with $\tilde{\mu} = \cos\theta$, then
     $$\left(\frac{d\tilde{\mu}}{d\mino}\right)^2 = a^2(u_+ - \tilde{\mu}^2)(\tilde{\mu}^2 - u_-),$$
 which has the solution
@@ -247,7 +252,7 @@ and $k = u_+/u_-$. When $\theta = \pi/2$, we have that
 with $m \in \mathbb{Z}$ and $K_k$ as the complete elliptic integral of the first kind.
 Solving for the Mino time at crossing,
     $$\mino[m] = \frac{2K_k m - \psi}{a\sqrt{-u_-}},$$
-for $m = n + H(\beta)$\footnote{$H(\beta) = 1$ for $\beta \ge 0$, otherwise 0 (the
+for $m = n + H(\beta)$\footnote{$H(\beta) = 1$ for $\beta > 0$, otherwise 0 (the
 Heaviside function).}.
 
 Let $r_1$, $r_2$, $r_3$, and $r_4$ be the roots of $\R$, where
@@ -279,21 +284,28 @@ $g = -1/(p_\mu u^\mu)$, where $p_\mu = (-1, p_r, p_\theta, p_\phi)$ is the photo
 4-momentum, with
     $$p_r = \pm\frac{\sqrt{\R(r)}}{\Delta(r)}, \s\s p_\theta = \pm\sqrt{\Theta(\theta)}, \s\s
     p_\phi = -\alpha \sin i,$$
-and $u^\mu = (u^t, u^r, 0, u^\phi)$ is the gas' 4-velocity. When $r \ge r_\text{ISCO}$,
+and $u^\mu = (u^t, u^r, 0, u^\phi)$ is the gas' 4-velocity. When $r \ge r_\ISCO$,
     $$u^r = 0, \s\s u^t = \frac{r^{3/2} + a}{r^{3/4}\sqrt{r^{3/2} - 3\sqrt{r} + 2a}}, \s\s u^\phi = u^t \Omega$$
 with
     $$\Omega = \frac{1}{r^{3/2} + a}$$
-as the Keplerian angular velocity. If $r < r_\text{ISCO}$, then $u^r < 0$.
+as the Keplerian angular velocity. If $r < r_\ISCO$, then our values become
+    $$u^t = \frac{((r^2 + a^2)^2 - a^2 \Delta)E - 2arL}{r^2\Delta}, \s\s u^\phi = \frac{2arE + r(r-2)L}{r^2\Delta},
+    \s\s u^r = -\sqrt{\frac{2}{3r_\ISCO}}\left(\frac{r_\ISCO}{r} - 1\right)^{3/2}$$
+with our energy and angular momentum as they are at $r = r_\ISCO$,
+    $$E = \frac{r_\ISCO^{3/2} - 2\sqrt{r_\ISCO} + a}{r_\ISCO^{3/4}\sqrt{r_\ISCO^{3/2} - 3\sqrt{r_\ISCO} + 2a}}, \s\s
+    L = \frac{r_\ISCO^2 - 2a\sqrt{r_\ISCO} + a^2}{r_\ISCO^{3/4}\sqrt{r_\ISCO^{3/2} - 3\sqrt{r_\ISCO} + 2a}}.$$
 
 Putting it all together,
-    $$g(r_n) = \frac{1}{u^t - p_\phi u^\phi \mp \frac{\sqrt{\R(r_n)}}{\Delta(r_n)}u^r}.$$
+    $$g(r_n) = \frac{1}{u^t - p_\phi u^\phi - (-1)^b\frac{\sqrt{\R(r_n)}}{\Delta(r_n)}u^r}.$$
 
 Finally, knowing that $I_\nu/\nu^3$ is conserved---and assuming that the intensity does
 not depend on frequency---we have
-    $$I_{\text{obs},n}(\alpha, \beta) = g^3(r_n) I_\emit(r_n)$$
-where $I_{\text{obs},n}$ is the image due to the photons that have crossed the disk
+    $$I_{\obs,n}(\alpha, \beta) = g^3(r_n) I_\emit(r_n)$$
+where $I_{\obs,n}$ is the image due to the photons that have crossed the disk
 $n+1$ times. The full image is thus
-$I_\obs = I_{\obs,0} + f\,(I_{\obs,1} + I_{\obs,2})$, with our fudge factor $f = 1.5$.
+$I_\obs = I_{\obs,0} + f\,(I_{\obs,1} + I_{\obs,2})$, with our fudge factor
+$f = 1.5$\footnote{In practice, we stop at $n = 2$, after which the contributions are
+exponentially negligible.}.
 To sum this all up, our process is
     $$\textit{Get constants from } (\alpha, \beta) \to \textit{Calculate } r_n
     \to \textit{Account for redshift} \to \textit{Assemble total intensity}$$
@@ -303,10 +315,12 @@ Now that we have a method for generating (clean) images, we can provide the mach
 learning input. We choose 25 different $x$ values in the range $[0.01, 0.99]$ for
 $a = x^{1/3}$ and $i =\arccos x$\footnote{Black hole spins are often biased towards 1
 \cite{Reynolds2021}, and we want to have even coverage of the sky.}, respectively, for a
-total of 625 images. The saved images are then downsampled to \(64\times64\) over the
-same field of view. Every parameter pair has one simulation ID that follows it through
-the clean, Gaussian-degraded, and EHT-style versions. Due to the uneven spacing in \(a\)
-and \(i\), our gap and exterior tests are split by grid level.
+total of 625 images. The saved images are then downsampled to \(64\times64\) (after
+Gaussian smoothing over $\sim$half an output pixel to not lose the rings) over the same
+field of view, and normalized to have total flux $=1$. Every parameter pair has one
+simulation ID that follows it through the clean, Gaussian-degraded, and EHT-style
+versions. Due to the uneven spacing in \(a\) and \(i\), our gap and exterior tests are
+split by grid level.
 
 %----------------------------------------------------------------------
 \section{Image Blurring}
@@ -325,17 +339,18 @@ and \(i\), our gap and exterior tests are split by grid level.
 
 In this section, we are going to focus on how we are blurring our clean images. As a
 test, we are first going to apply Gaussian blurring. Then, to simulate what the Event
-Horizon Telescope actually observes, we will apply EHT-blurring. The clean images that we are going to blurr are the following:
+Horizon Telescope actually observes, we will apply EHT-blurring. The clean images that
+we are going to blur are the following:
 
 \begin{paperexhibit}{figure}
-    %Need to fix AI description
     \includegraphics[width=\textwidth]{figures/clean_example.pdf}
-    \caption{One clean image from the dataset ($a = 0.923$, $i = 54.4^\circ$): the
-    original $400\times400$ ray trace (left) and the $64\times64$ version we train on
-    (right), each scaled to its own peak on a square-root color scale. The left side is
-    Doppler-boosted toward the observer, and the thin ring around the central brightness
-    depression is the lensed ($n \ge 1$) emission. The top axes give the angular scale
-    for Sgr~A*.}
+    \caption{Left: $I_\obs$, with $dx_0=0.1M$, $a = 0.923$, and $i = 54.4^\circ$.
+    Intensity is scaled to the peak value. Right: the same image, but downsampled to
+    $64\times64$; i.e., the version we train on. Visible with both is the brightened
+    left side, due to Doppler-beamed emission from the gas moving towards the camera.
+    The thin ring, which is the $n = 1$ contribution (called the lensing ring
+    in GLM), is also visible.
+    Angular size in micro-arcseconds is given for Sgr~A*.}
     \label{fig:clean_example}
 \end{paperexhibit}
 
@@ -400,8 +415,8 @@ An example image is the following:
 
 \subsection{EHT-Blurring}
 
-To implement EHT-blurring, we are going to use the package "ehtim". In this section, the
-structure of this package will be explained \cite{Chael2018}.
+To implement EHT-blurring, we are going to use the package \texttt{ehtim}. In this
+section, the structure of this package will be explained \cite{Chael2018}.
 
 \subsubsection{What does the EHT actually measure?}
 
@@ -460,7 +475,8 @@ $$
 The amplitude tells us the strength of a Fourier component, while its phase provides
 information about the brightness distribution.
 
-In the ehtim package, the image is discrete, so the integral becomes a summation:
+In the \texttt{ehtim} package, the image is discrete, so the integral becomes a
+summation:
 $$
 V(u,v)\approx
 \sum_{m=1}^{N_x}\sum_{n=1}^{N_y}
@@ -511,10 +527,11 @@ baselines is
 
 $$ N_{\mathrm{bl}}=\frac{N(N-1)}{2} $$
 
-In the ehtim package, there is an array file that contains information about the telescopes, including their
-positions and sensitivities. Then the package generates the observation by taking
-telescope configuration, integration time, time between observations, observation start
-time, observation end time, observation bandwidth as inputs.
+In the \texttt{ehtim} package, there is an array file that contains information about
+the telescopes, including their positions and sensitivities. Then the package generates
+the observation by taking telescope configuration, integration time, time between
+observations, observation start time, observation end time, observation bandwidth as
+inputs.
 
 \subsubsection{Incomplete Sampling of Fourier Space}
 
@@ -526,8 +543,9 @@ I(x,y)=\iint V(u,v)e^{2\pi i(ux+vy)}dudv.
 $$
 
 
-However, the EHT only measure certain points in Fourier space because it has a limited
-number of telescopes \cite{EHT_M87_II}. Therefore, we are introducing a sampling function:
+However, the EHT only measures certain points in Fourier space because it has a limited
+number of telescopes \cite{EHT_M87_II}. Therefore, we are introducing a sampling
+function:
 
 $$
 S(u,v)=
@@ -611,7 +629,8 @@ single bright point in the original image appears in the image produced by the
 interferometer. So, the dirty beam is effectively the point-spread function of the
 interferometer.
 
-In the ehtim package, there is a dirty image and dirty beam structure. If we compare the dirty beam with the Gaussian PSF, we see that they serve the same
+In the \texttt{ehtim} package, there is a dirty image and dirty beam structure. If we
+compare the dirty beam with the Gaussian PSF, we see that they serve the same
 mathematical purpose. However, they describe different imaging responses. Gaussian PSF
 is a simplified model, whereas the dirty beam is determined by the actual Fourier
 sampling and weighting of the interferometer.
@@ -679,7 +698,7 @@ E_i^{\mathrm{obs}}
 $$
 
 $$
-V_{ij}^{\mathrm{obs}} = g_ig_j^*\left\langle E_iE_j^*\right\rangle. = g_ig_j^*V_{ij}
+V_{ij}^{\mathrm{obs}} = g_ig_j^*\left\langle E_iE_j^*\right\rangle = g_ig_j^*V_{ij}
 $$
 
 $$
@@ -692,8 +711,8 @@ $\epsilon_{ij}(t)$ is the thermal noise \cite{Thompson2017}.
 
 Unlike Gaussian noise, this noise is added to the visibility measurements.
 The gain functions modify the amplitude and phase of the visibility, while thermal noise
-adds random fluctuations. These quantities are introduced in ehtim to simulate the
-physical conditions that affect real measurements.
+adds random fluctuations. These quantities are introduced in \texttt{ehtim} to simulate
+the physical conditions that affect real measurements.
 
 \subsubsection{Closure Quantities}
 
@@ -747,9 +766,9 @@ The amplitude gains cancel in the ratio.
 Closure quantities are useful for reconstructing images when the gains are not perfectly
 known. However, they do not eliminate thermal noise.
 
-In the ehtim package, we can find these closure quantities.
+In the \texttt{ehtim} package, we can find these closure quantities.
 
-\subsubsection{How does ehtim reconstruct an image?}
+\subsubsection{How does \texttt{ehtim} reconstruct an image?}
 Now we have the measurements. How can we obtain an image from them? There are two
 methods: CLEAN and RML (Regularized Maximum Likelihood) \cite{EHT_M87_IV}.
 
@@ -783,7 +802,7 @@ structure, total flux density close to the specified value, etc. The algorithm
 iteratively adjusts the pixel intensities to minimize an objective function that
 combines the data-fitting term and the regularization terms.
 
-\subsubsection{How do you apply ehtim to the black hole images?}
+\subsubsection{How do you apply \texttt{ehtim} to the black hole images?}
 
 Before using the package, there is a physical conversion. The ray-traced images are
 calculated in units of the gravitational radius:
@@ -811,36 +830,38 @@ Also, if the simulated images have arbitrary intensity units, we need to choose 
 physical total flux normalization.
 
 \subsubsection{Overall}
-The package "ehtim" is not simply a tool for blurring black hole images. It models how the telescope
-obtains information about an image.
+The package \texttt{ehtim} is not simply a tool for blurring black hole images. It
+models how the telescope obtains information about an image.
 
 The package algorithm is as follows: it receives the original clean image, calculates
 its Fourier representation, then introduces sampling (missing information occurs), adds
 errors, and calculates the observations. Lastly, by RML, the reconstructed image is
 obtained.
 
-In our project, we use ehtim to answer what our clean, ray-traced black hole images look like if we
-observed them with the EHT array and reconstructed them from its measurements. Previously, we explained how the original ehtim package works. The structure of the package that is used in our project is the following:
+In our project, we use \texttt{ehtim} to answer what our clean, ray-traced black hole
+images look like if we observed them with the EHT array and reconstructed them from its
+measurements. Previously, we explained how the original \texttt{ehtim} package works.
+The structure of the package that is used in our project is the following:
 
 
 \begin{enumerate}
-    \item Prepare the simulated image: We give ehtim a clean image. We convert the pixel size to
-    radians and scale the image to the assumed total flux.
+    \item Prepare the simulated image: We give \texttt{ehtim} a clean image. We convert
+    the pixel size to radians and scale the image to the assumed total flux.
 
-    \item Simulate an EHT observation: We take the Fourier-transform of the clean image and then,
-    sample it where the telescope pairs would measure it. Then, add thermal noise. The
-    resulting measurements are the visibilities.
+    \item Simulate an EHT observation: We take the Fourier-transform of the clean image
+    and then, sample it where the telescope pairs would measure it. Then, add thermal
+    noise. The resulting measurements are the visibilities.
 
-    \item Start with a Gaussian image: We are using the gaussian image as a first guess and a
-    reference for the reconstruction.
+    \item Start with a Gaussian image: We are using the gaussian image as a first guess
+    and a reference for the reconstruction.
 
-    \item Fit the image using RML: We predict the visibilities from the current guess and compare
-    them with the simulated measurements. Then, we adjust the pixels. Also, we follow the
-    regulations which are smoothness, similarity to the Gaussian reference, and the expected
-    total flux.
+    \item Fit the image using RML: We predict the visibilities from the current guess
+    and compare them with the simulated measurements. Then, we adjust the pixels. Also,
+    we follow the regulations which are smoothness, similarity to the Gaussian
+    reference, and the expected total flux.
 
-    \item Refine and save: We lightly blur the fit to initialize the next round. After the final
-    round, we normalize and save the reconstructed image.
+    \item Refine and save: We lightly blur the fit to initialize the next round. After
+    the final round, we normalize and save the reconstructed image.
 \end{enumerate}
 
 An example for an EHT-blurred image that we created is the following:
@@ -1310,26 +1331,32 @@ here, is a natural complement to the restoration step.
 
 %----------------------------------------------------------------------
 \section*{AI Acknowledgments}
-\par Aaron: [ Gonna say my stuff here ]
+Here, each group member lays out how they used Artificial Intelligence (AI) for this
+project.
 
-\par Rafael:
+\par \textbf{Aaron}: I used Claude (Anthropic) to help develop the idea, write reference
+files with the relevant math, and check my work. Besides plotting assistance, all the
+code in generating\_images.ipynb was mine. Likewise, all the text in my sections of this
+paper is my own, with periodic consulting from Claude. I take responsibility for the
+final output.
 
-\par Deniz: The code is generated by Codex while
-I reviewed the implementation, verified the mathematical formulas,
-and provided feedback and corrections. First, a document is generated using
-Claude (Anthropic) and that is used as a guide fort the structure, scientific content, equations, and
-references for understanding the ehtim package. ChatGPT assisted
-with identifying and placing citations and improving the report in terms of coherence,
-structure, and wording. I used Codex to generate the figures from our data and write the figure captions.
-I studied and understood the scientific concepts, formulas, and methods presented and
-I take the full responsibility for the final content, implementation and
-interpretation of the results.
+\par \textbf{Rafael}:
 
-\par Alexandria:  I used Claude (Anthropic) through its chat interface. It helped
-edit/format links for the Introduction and Results text and formatted and checked the
-bibliography against online sources. I chose the metrics and the comparisons, checked
-the reported numbers against the benchmark outputs, and am responsible for the final
-text.
+\par \textbf{Deniz}: The code is generated by Codex while I reviewed the implementation,
+verified the mathematical formulas, and provided feedback and corrections. First, a
+document is generated using Claude (Anthropic) and that is used as a guide for the
+structure, scientific content, equations, and references for understanding the
+\texttt{ehtim} package. ChatGPT assisted with identifying and placing citations and
+improving the report in terms of coherence, structure, and wording. I used Codex to
+generate the figures from our data and write the figure captions. I studied and
+understood the scientific concepts, formulas, and methods presented and I take the full
+responsibility for the final content, implementation and interpretation of the results.
+
+\par \textbf{Alexandria}: I used Claude (Anthropic) through its chat interface. It
+helped edit/format links for the Introduction and Results text and formatted and checked
+the bibliography against online sources. I chose the metrics and the comparisons,
+checked the reported numbers against the benchmark outputs, and am responsible for the
+final text.
 
 %----------------------------------------------------------------------
 \clearpage
