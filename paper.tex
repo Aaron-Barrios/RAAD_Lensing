@@ -891,7 +891,7 @@ targets and a separate CNN baseline.
 \begin{paperexhibit}{figure}
     \includegraphics[width=0.57\linewidth]{figures/handout/manuscript/training-pair.pdf}
     \caption{Training simulation 549 (\(a=0.954\), \(i=8.11\degree\)). Both panels use
-    the archived field of view and one linear scale for the stored intensity.}
+    the archived field of view, a shared peak intensity, and a square-root color scale.}
     \label{fig:clean-and-eht}
 \end{paperexhibit}
 
@@ -1104,9 +1104,10 @@ summaries.
 Figure~\ref{fig:recovery-example} shows the U-Net recovery for a held-out example.
 
 \begin{paperexhibit}{figure}
-    \includegraphics[width=0.76\linewidth]{figures/handout/simulations.pdf}
-    \caption{One held-out simulation on a shared intensity scale. The scores compare the
-    recovery with the clean image.}
+    \includegraphics[width=\linewidth]{figures/handout/manuscript/recovery-example.pdf}
+    \caption{Held-out simulation 261 (\(a=0.748\), \(i=62.7\degree\)). The panels share a
+    peak intensity and use a square-root color scale. The
+    recovery scores 48.28~dB PSNR and 0.9923 SSIM against the clean reference.}
     \label{fig:recovery-example}
 \end{paperexhibit}
 Both fidelity metrics improve on all 94 test images. Mean PSNR rises from
@@ -1253,10 +1254,10 @@ to their U-Net recoveries. Figure~\ref{fig:observed-recovery} shows the two pair
 sources have unknown true labels and no clean reference images.
 
 \begin{paperexhibit}{figure}
-    \includegraphics[width=0.84\linewidth]{figures/handout/observed.pdf}
-    \caption{Observed EHT reconstructions and their U-Net recoveries. Each source uses a
-    common display scale across input and output. The \mseven{} input is the archived
-    fiducial image. The \sgra{} input averages 48 reconstructions.}
+    \includegraphics[width=0.84\linewidth]{figures/handout/manuscript/observed-recovery.pdf}
+    \caption{Observed EHT reconstructions and their U-Net recoveries. Each row uses a
+    common peak intensity and a square-root color scale. The \mseven{} input is the
+    archived fiducial image. The \sgra{} input averages 48 reconstructions.}
     \label{fig:observed-recovery}
 \end{paperexhibit}
 
@@ -1457,7 +1458,7 @@ eigenvalues.
 \begin{paperexhibit}{figure}
     \includegraphics[width=0.72\linewidth]{figures/handout/manuscript/pca-pooling.png}
     \caption{Center crop and block averaging on synthetic EHT-style image 549 before
-    PCA.}
+    PCA. All panels use the input image's peak and a square-root color scale.}
     \label{fig:pca-pooling}
 \end{paperexhibit}
 
@@ -1631,8 +1632,8 @@ High (\(75\degree\)--\(89\degree\)) & 31 & 28.2 to 44.7 & \(0.021/2.9\degree\) &
 
 \begin{paperexhibit}{figure}
     \includegraphics[width=0.57\linewidth]{figures/handout/manuscript/clean-grid.pdf}
-    \caption{All 625 clean images, each scaled to its own peak. The ticks mark selected
-    grid values.}
+    \caption{All 625 clean images on a square-root color scale. Each image uses its
+    own peak. The ticks mark selected grid values.}
     \label{fig:clean-grid}
 \end{paperexhibit}
 
