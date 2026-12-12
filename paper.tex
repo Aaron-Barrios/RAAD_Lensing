@@ -67,9 +67,9 @@ the spline estimator returns the parameter pair of the closest predicted templat
 held-out simulations, it reaches mean absolute errors of \forwardEhtSpin{} in spin and
 \forwardEhtInclination{} in inclination. A U-Net improves image fidelity while
 increasing parameter errors for both fixed estimators. To probe sensitivity to the 
-training coverage, we also used separate buffered-gap and extrapolation tests. Finally, 
-we put our predictive models to the test by estimating spin and inclination for M87* and
-Sgr~A*.
+training coverage, we also used separate buffered-gap and extrapolation tests. On observed
+EHT reconstructions of \mseven{} and \sgra{}, the exploratory estimates vary with the model
+and input.
 \end{abstract}
 
 
@@ -355,9 +355,8 @@ we are going to blur are the following:
 \end{paperexhibit}
 
 \subsection{Gaussian Blurring}
-Before simulating the actual blurred images. First, we test our system by adding
-Gaussian blurring and noise. We model by using a two-dimensional circular Gaussian as
-the point spread function (PSF):
+We first test the pipeline with Gaussian blur and additive noise. We model the point
+spread function (PSF) with a two-dimensional circular Gaussian,
 
 $$
 G_\sigma(x,y)=\frac{1}{2\pi\sigma^2}
@@ -661,11 +660,9 @@ is the visibility actually measured; $g_i(t)$ is the complex gain of telescope i
 $g^*_j(t)$ is the complex conjugate of the gain of telescope j; $\epsilon_{ij}(t)$ is
 the additive measurement noise; $t$ is the observation time.
 
-We would measure the result of the Fourier transform formula for the visibility if the
-telescopes were perfect.
-
-The interferometer measures the correlation between the electric field signals received
-by two telescopes.
+With unit gains and zero noise, the measured visibility equals the Fourier component
+of the sky brightness. To see how the gains enter, omit thermal noise and write the
+visibility as the correlation of the electric fields received by two telescopes,
 
 $$
 V_{ij}=\left\langle E_iE_j^*\right\rangle,
@@ -707,12 +704,9 @@ V_{ij}^{\mathrm{obs}}
 $$
 
 
-$\epsilon_{ij}(t)$ is the thermal noise \cite{Thompson2017}.
-
-Unlike Gaussian noise, this noise is added to the visibility measurements.
-The gain functions modify the amplitude and phase of the visibility, while thermal noise
-adds random fluctuations. These quantities are introduced in \texttt{ehtim} to simulate
-the physical conditions that affect real measurements.
+The thermal noise $\epsilon_{ij}(t)$ is complex Gaussian and is added to the visibility
+measurements \cite{Chael2018}. In the Gaussian-blur experiment, we add Gaussian noise
+directly to the image pixels.
 
 \subsubsection{Closure Quantities}
 
@@ -796,9 +790,8 @@ $R(I)$ penalizes the properties we don't want for the reconstructed image.
 The algorithm starts with an initial image and calculates its predicted visibilities.
 These visibilities are compared with the observed visibilities through a data-fitting
 term. Since we have missing terms in the Fourier components, many possible images can
-agree with the same observations. Therefore, there are additional regularization terms
-are introduced. These terms can encourage smoothness, similarity to the Gaussian
-structure, total flux density close to the specified value, etc. The algorithm
+agree with the same observations. Regularization terms can favor smoothness, similarity
+to a Gaussian prior, and a total flux density close to the specified value. The algorithm
 iteratively adjusts the pixel intensities to minimize an objective function that
 combines the data-fitting term and the regularization terms.
 
@@ -817,51 +810,39 @@ $$
 \theta_g=\frac{GM}{c^2D},
 $$
 
-where $D$ is the distance to the black hole. The angular gravitational radius is
-approximately $3.8\,\mu$as for M87$^*$ \cite{EHT_M87_I} and $4.8\,\mu$as for
-Sgr~A$^*$ \cite{EHT_SgrA_I}. If the ray-traced coordinate is $\alpha$,
-expressed in gravitational-radius units,
+where $D$ is the distance to the black hole. For the simulations, we adopt
+$M=4.3\times10^6\,M_\odot$ and $D=2.5\times10^{20}\,\mathrm{m}$ for \sgra{},
+giving $\theta_g=5.23\,\mu\mathrm{as}$ and a pixel size of $3.27\,\mu\mathrm{as}$.
+The EHT estimates $\theta_g$ at approximately $3.8\,\mu\mathrm{as}$ for \mseven{}
+\cite{EHT_M87_I} and $4.8\,\mu\mathrm{as}$ for \sgra{} \cite{EHT_SgrA_I}.
+A ray-traced coordinate $\alpha$ in gravitational-radius units maps to the angle
 
 $$
 x_{\mathrm{rad}}=\theta_g\alpha.
 $$
 
-Also, if the simulated images have arbitrary intensity units, we need to choose a
-physical total flux normalization.
-
 \subsubsection{Overall}
-The package \texttt{ehtim} is not simply a tool for blurring black hole images. It
-models how the telescope obtains information about an image.
-
-The package algorithm is as follows: it receives the original clean image, calculates
-its Fourier representation, then introduces sampling (missing information occurs), adds
-errors, and calculates the observations. Lastly, by RML, the reconstructed image is
-obtained.
-
-In our project, we use \texttt{ehtim} to answer what our clean, ray-traced black hole
-images look like if we observed them with the EHT array and reconstructed them from its
-measurements. Previously, we explained how the original \texttt{ehtim} package works.
-The structure of the package that is used in our project is the following:
-
+We use \texttt{ehtim} to simulate an EHT observation of each ray-traced image and
+reconstruct an image from the simulated measurements.
 
 \begin{enumerate}
-    \item Prepare the simulated image: We give \texttt{ehtim} a clean image. We convert
-    the pixel size to radians and scale the image to the assumed total flux.
+    \item Convert the clean image's pixel size to radians and set its total flux to
+    $2.4\,\mathrm{Jy}$ at $230\,\mathrm{GHz}$.
 
-    \item Simulate an EHT observation: We take the Fourier-transform of the clean image
-    and then, sample it where the telescope pairs would measure it. Then, add thermal
-    noise. The resulting measurements are the visibilities.
+    \item Simulate the visibilities on the 2017 EHT array with $60\,\mathrm{s}$
+    integrations every $10\,\mathrm{min}$ over $24\,\mathrm{h}$ and a
+    $4\,\mathrm{GHz}$ bandwidth. Add thermal noise and assume perfect calibration.
 
-    \item Start with a Gaussian image: We are using the gaussian image as a first guess
-    and a reference for the reconstruction.
+    \item Use a circular Gaussian of $60\,\mu\mathrm{as}$ FWHM as the initial image
+    and the reference for regularization.
 
-    \item Fit the image using RML: We predict the visibilities from the current guess
-    and compare them with the simulated measurements. Then, we adjust the pixels. Also,
-    we follow the regulations which are smoothness, similarity to the Gaussian
-    reference, and the expected total flux.
+    \item Fit the complex visibilities using RML. The visibility term has weight 1.
+    The relative entropy, squared-gradient smoothness, and total-flux terms have weights
+    100, 10, and 100, respectively.
 
-    \item Refine and save: We lightly blur the fit to initialize the next round. After
-    the final round, we normalize and save the reconstructed image.
+    \item Run three rounds of up to 200 iterations each. Between rounds, convolve
+    with a circular Gaussian whose FWHM is half the fitted beam's minor axis.
+    Normalize the final image to unit total flux.
 \end{enumerate}
 
 An example for an EHT-blurred image that we created is the following:
@@ -1113,8 +1094,9 @@ Figure~\ref{fig:recovery-example} shows the U-Net recovery for a held-out exampl
 Both fidelity metrics improve on all 94 test images. Mean PSNR rises from
 \meanPsnrInput{} to \meanPsnrRecovered~dB and SSIM rises from \meanSsimInput{} to
 \meanSsimRecovered{}. Parameter errors rise for both fixed regressors
-(Figure~\ref{fig:recovery-comparison}). The recovery-trained CNN reaches
-\recoveryTrainedInclination{} on the same recoveries.
+(Figure~\ref{fig:recovery-comparison}). Training a separate CNN on recovered images
+reduces the recovered-input inclination MAE to \recoveryTrainedInclination{}. The CNN
+trained and evaluated on EHT-style images reaches \cnnEhtInclination{}.
 
 \begin{paperexhibit}{figure}
     \includegraphics[width=0.89\linewidth]{figures/handout/manuscript/recovery-comparison.pdf}
@@ -1153,9 +1135,8 @@ the mean signed errors are within $\pm$0.10 degrees for the CNN and $\pm$0.05 de
 for the spline. The CNN's absolute error also falls steadily with the true inclination
 (Spearman $\rho=-0.95$), while the spline's does not ($\rho=0.10$), and at high
 inclination the spline's error is slightly larger than the CNN's
-(\cref{tab:inclination-groups}). The recovery-trained CNN shows that the information is
-still in the recovered images. The added error reflects a mismatch between the images
-the estimators were trained on and the images they are given.
+(\cref{tab:inclination-groups}). The large reduction in error after retraining is
+consistent with a mismatch between the estimators' training inputs and the recovered images.
 
 \paragraph{A possible mechanism.}
 The left--right brightness asymmetry, $(R-L)/(R+L)$ with $R$ and $L$ the flux to the
@@ -1251,7 +1232,9 @@ gave lower inclination MAE on the central and shifted splits. The errors were
 \subsection{Exploratory estimates for observed sources}
 We apply the fitted models to archived EHT reconstructions of \mseven{} and \sgra{} and
 to their U-Net recoveries. Figure~\ref{fig:observed-recovery} shows the two pairs. The
-sources have unknown true labels and no clean reference images.
+sources have unknown true labels and no clean reference images. The simulated spin axis
+has a fixed position angle. We use the observed images in their archived orientation, so
+the estimates are conditional on that orientation.
 
 \begin{paperexhibit}{figure}
     \includegraphics[width=0.84\linewidth]{figures/handout/manuscript/observed-recovery.pdf}
@@ -1281,22 +1264,21 @@ Spline inversion, recovered & \forwardMsevenRecovered & \forwardSgraRecovered\\
     Table~\ref{tab:observed-comparison} gives published comparisons.\par}
 \end{paperexhibit}
 
-The two estimators disagree widely. For \mseven{}, the CNN's spin is 0.57 on the image
-and 0.59 on the recovery, and the spline's is 0.92 and 0.86. Against the published spin
-of $0.90\pm0.05$ \cite{Tamburini2020}, the spline is 0.5 standard deviations above it on
-the image and 0.9 below it on the recovery, while the CNN is 6.7 and 6.1 below it. The
-spline's inclination (9.7$^\circ$ and 10.1$^\circ$) is about 2.3 and 2.1 standard
-deviations below the jet angle of $17.2^\circ\pm3.3^\circ$ \cite{Mertens2016}, a
-comparison that assumes aligned jet and rotation axes. The CNN's (14.7$^\circ$ and
-29.7$^\circ$) is 0.8 below it on the image and 3.8 above it on the recovery. For
-\sgra{}, the spline's spin (0.83 and 0.85) is within about one standard deviation of the
-outflow-based value $0.90\pm0.06$ \cite{Daly2024}. The stellar-orbit limit near 0.1
-\cite{Fragione2020} lies below the lowest spin in the catalog, so the spline cannot
-reproduce it, and published spins for \sgra{} disagree with one another. The spline's
-inclination for \sgra{} sits on the catalog's lower bound of $8.11^\circ$ for both
-inputs, so it is a bound and not a measurement, and the CNN's inclination on the image
-is negative ($-$1.9$^\circ$), outside the physical range. These outputs are predictions,
-not accuracy measurements.
+The two estimators disagree widely. For \mseven{}, both spline spin estimates fall
+within the published twisted-light interval of $0.90\pm0.05$ at approximately 95\%
+confidence \cite{Tamburini2020}. Both CNN values fall below that interval. The spline
+inclinations (9.7$^\circ$ and 10.1$^\circ$) are below the published jet viewing angle
+of $17.2^\circ\pm3.3^\circ$ \cite{Mertens2016}. The CNN estimates (14.7$^\circ$ and
+29.7$^\circ$) fall on either side of the central value. The comparison assumes aligned
+jet and rotation axes.
+
+\begin{samepage}
+For \sgra{}, the spline spins (0.83 and 0.85) are close to the outflow-based estimate
+of $0.90\pm0.06$ \cite{Daly2024}. The stellar-orbit limit near 0.1
+\cite{Fragione2020} lies below the lowest spin in the catalog. Both spline inclination
+estimates hit the catalog floor of $8.11^\circ$, leaving lower inclinations untested.
+The CNN returns an unphysical inclination of $-1.85^\circ$ on the archived image.\par
+\end{samepage}
 
 %----------------------------------------------------------------------
 \section{Discussion and Conclusions}\label{sec:discussion}
@@ -1308,9 +1290,9 @@ Averaging the CNN's three fits first reverses the ranking in spin, so the data d
 show a clear difference between the two. The U-Net raises the mean image fidelity
 (\meanPsnrInput{} to \meanPsnrRecovered~dB), but both estimators, trained on EHT-style
 images, get worse on its output, mostly through a one-sided overestimate of the
-inclination that is largest for the CNN. A CNN trained on the recovered images does not
-show this, which points to a mismatch between training and test images and not to lost
-information. Far outside the training range, the spline with the extended catalog has
+inclination that is largest for the CNN. Training a CNN on recovered images substantially
+reduces the added error, which is consistent with a mismatch between the training inputs
+and the recoveries. Far outside the training range, the spline with the extended catalog has
 inclination errors a factor of 2.4 to 4.1 smaller than the CNN's, and restricting its
 search to the training rectangle removes this advantage. Spin is the harder target to
 extrapolate for every method.

@@ -130,8 +130,8 @@ for view, vname in (('eht', 'EHT-style'), ('recovered', 'U-Net recovered')):
             add('in-grid', f'{label} | {vname}', nm + '_MAE_diff', diff.mean(), lo, hi)
             PAIR[(label, vname, nm)] = (diff.mean(), lo, hi)
 
-# image quality, following the write-up definitions
-C, E, Rr = d['clean'] / INT_SCALE, d['eht'] / INT_SCALE, d['recovered'] / INT_SCALE
+# Use double precision for the image-fidelity checks against the archived benchmark.
+C, E, Rr = (d[key].astype(np.float64) / INT_SCALE for key in ('clean', 'eht', 'recovered'))
 g = np.exp(-(np.arange(-5, 6)[:, None] ** 2 + np.arange(-5, 6)[None, :] ** 2) / (2 * 1.5 ** 2))
 g /= g.sum()
 
